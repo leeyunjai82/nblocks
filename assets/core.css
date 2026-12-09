@@ -192,6 +192,8 @@ select:focus,input:focus{outline:none; border-color:var(--accent)}
 .dots svg{width:100%; height:100%}
 
 footer.nb-foot{max-width:1120px; margin:0 auto; padding:8px 20px 40px; color:var(--ink-3); font-size:14px; line-height:1.7}
+footer.nb-foot .links{display:flex; gap:14px; flex-wrap:wrap; margin:2px 0}
+footer.nb-foot a{color:var(--ink-2); text-decoration:none} footer.nb-foot a:hover{text-decoration:underline}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}

@@ -55,6 +55,18 @@
   .choices button.faded{opacity:.25; pointer-events:none}
   .lock{display:inline-flex; align-items:center; gap:4px; color:var(--ink-3); font-size:14px}
   .lock .ico{width:16px; height:16px}
+  /* 따라 쓰기 */
+  .wtop{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .pad{position:relative; margin-top:14px; border-radius:var(--r-lg); background:#fff; box-shadow:inset 0 0 0 2px var(--line); overflow:hidden; touch-action:none; aspect-ratio:16/10; max-height:62vh; margin-left:auto; margin-right:auto}
+  .pad canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair}
+  .pad .ok{position:absolute; right:16px; top:14px; display:flex; align-items:center; gap:8px; background:var(--ok-tint); color:var(--ok-t); padding:8px 14px; border-radius:var(--r-pill); font:700 18px var(--f-ui); opacity:0; transform:scale(.8); transition:opacity var(--t-ui), transform var(--t-ui) var(--e-spring); pointer-events:none}
+  .pad .ok.on{opacity:1; transform:none}
+  .meter{height:10px; border-radius:5px; background:var(--sunk); overflow:hidden; flex:1; min-width:120px; max-width:260px}
+  .meter i{display:block; height:100%; width:0; background:var(--coral); border-radius:5px; transition:width var(--t-ui) var(--e-out)}
+  .wkeys{display:flex; gap:6px; overflow-x:auto; padding:6px 2px 10px; margin-top:12px; scrollbar-width:thin}
+  .wkeys .key{flex:0 0 60px; height:64px; font-size:30px}
+  .wkeys .key.done::before{content:""; position:absolute; right:6px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--ok)}
+  @media (max-width:760px){ .pad{aspect-ratio:4/3} .wtop .btn{min-height:52px; padding:0 14px} }
   @media (max-width:760px){ .hero{grid-template-columns:auto 1fr} .hero .pic{grid-row:span 2; width:110px; height:110px; font-size:64px} .keys{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))} .key{height:68px; font-size:32px} }
 </style>
 </head>
@@ -63,6 +75,7 @@
   <div class="seg" role="tablist" aria-label="알파벳 놀이">
     <button role="tab" aria-selected="true" data-tab="abc"></button>
     <button role="tab" aria-selected="false" data-tab="make"></button>
+    <button role="tab" aria-selected="false" data-tab="write"></button>
     <button role="tab" aria-selected="false" data-tab="quiz"></button>
   </div>
 
@@ -98,6 +111,28 @@
     <div class="line" id="mLine"></div>
     <div class="found" id="mFound" aria-live="polite"></div>
     <div class="keys" id="mKeys"></div>
+  </section>
+
+  <!-- 따라 쓰기 -->
+  <section id="write" class="panel" hidden>
+    <div class="row">
+      <div id="wBuddy" class="grow"></div>
+      <div class="dots" id="wDots" aria-label="진행"></div>
+    </div>
+    <div class="wtop">
+      <div class="seg" style="margin:0" id="wCase"><button data-case="up" aria-pressed="true">ABC</button><button data-case="lo" aria-pressed="false" data-lock>abc</button></div>
+      <span class="meter" aria-hidden="true"><i id="wMeter"></i></span>
+      <span class="grow"></span>
+      <button class="btn" id="wHear"></button>
+      <button class="btn" id="wClear"></button>
+      <button class="btn primary" id="wNext"></button>
+    </div>
+    <div class="pad" id="wPad">
+      <canvas id="wGuide" aria-hidden="true"></canvas>
+      <canvas id="wInk" aria-label="손가락으로 글자를 따라 쓰는 곳"></canvas>
+      <div class="ok" id="wOk"></div>
+    </div>
+    <div class="wkeys" id="wKeys"></div>
   </section>
 
   <!-- 찾기 놀이 -->
@@ -154,7 +189,7 @@
   const L = ch => ch.toUpperCase() + '.';   // 'a'를 관사로 읽는 엔진 대비
 
   // 아이콘·라벨
-  const TL = { abc: ['letters', '글자'], make: ['words', '단어 만들기'], quiz: ['target', '찾기 놀이'] };
+  const TL = { abc: ['letters', '글자'], make: ['words', '단어 만들기'], write: ['pencil', '따라 쓰기'], quiz: ['target', '찾기 놀이'] };
   document.querySelectorAll('.seg [data-tab]').forEach(b => b.innerHTML = I(TL[b.dataset.tab][0]) + TL[b.dataset.tab][1]);
   $('aSpeak').innerHTML = I('sound') + '듣기';
   $('mChallenge').innerHTML = I('target') + '문제 내기';
@@ -176,7 +211,7 @@
     tabs.forEach(x => x.setAttribute('aria-selected', x === t ? 'true' : 'false'));
     document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== t.dataset.tab);
     NB.sfx.tap();
-    ({ abc, make, quiz })[t.dataset.tab].enter();
+    ({ abc, make, write, quiz })[t.dataset.tab].enter();
   }));
   const active = () => document.querySelector('.seg [aria-selected=true]').dataset.tab;
 
@@ -283,6 +318,188 @@
     }
   };
 
+  /* ---------- 따라 쓰기: 손가락으로 글자 안쪽을 따라가면 채워져요 ---------- */
+  const write = {
+    ch: 'a', up: true, strokes: [], cur: null, solved: false, tries: 0, W: 0, H: 0, m: null,
+    bud: NB.buddy($('wBuddy'), 'bean'), dots: NB.dots($('wDots')),
+    EW: 200, EH: 125,   // 판정용 저해상도 격자
+    glyph() { return this.up ? this.ch.toUpperCase() : this.ch; },
+    // 영어 4선: 윗선, 가운데선(x-height), 밑선, 아랫선 — 글꼴 측정값으로 배치
+    layout(w, h) {
+      const c = document.createElement('canvas').getContext('2d');
+      const probe = 100;
+      c.font = `700 ${probe}px Andika`;
+      const cap = c.measureText('H').actualBoundingBoxAscent / probe;
+      const xh = c.measureText('x').actualBoundingBoxAscent / probe;
+      const desc = c.measureText('gjpqy').actualBoundingBoxDescent / probe;
+      const size = (h * 0.74) / (cap + desc);
+      const base = h * 0.13 + cap * size;
+      return { size, base, top: base - cap * size, mid: base - xh * size, bot: base + desc * size };
+    },
+    drawGuide(ctx, w, h, forMask) {
+      const L = this.layout(w, h), g = this.glyph();
+      ctx.clearRect(0, 0, w, h);
+      ctx.font = `700 ${L.size}px Andika`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      if (forMask) return { L, g };
+      const lw = Math.max(1.5, h / 220);
+      ctx.lineWidth = lw; ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--line').trim() || '#ddd';
+      [[L.top, []], [L.mid, [lw * 6, lw * 6]], [L.bot, []]].forEach(([y, dash]) => { ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(w * .04, y); ctx.lineTo(w * .96, y); ctx.stroke(); });
+      ctx.setLineDash([]); ctx.strokeStyle = '#C9C5BC'; ctx.lineWidth = lw * 1.6;
+      ctx.beginPath(); ctx.moveTo(w * .04, L.base); ctx.lineTo(w * .96, L.base); ctx.stroke();
+      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--sunk').trim() || '#eee';
+      ctx.fillText(g, w / 2, L.base);
+      ctx.setLineDash([lw * 3, lw * 3]); ctx.lineWidth = lw * 1.4; ctx.strokeStyle = '#B9B5AD';
+      ctx.strokeText(g, w / 2, L.base); ctx.setLineDash([]);
+    },
+    // 판정용 마스크: core = 글자 안쪽, zone = 글자 + 여유 폭
+    buildMask() {
+      const w = this.EW, h = this.EH;
+      const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
+      const core = mk(), zone = mk();
+      const { L, g } = this.drawGuide(core, w, h, true);
+      core.fillStyle = '#000'; core.fillText(g, w / 2, L.base);
+      this.drawGuide(zone, w, h, true);
+      zone.fillStyle = '#000'; zone.strokeStyle = '#000'; zone.lineWidth = h * 0.11; zone.lineJoin = 'round';
+      zone.fillText(g, w / 2, L.base); zone.strokeText(g, w / 2, L.base);
+      const a = d => { const out = new Uint8Array(w * h); for (let i = 0; i < out.length; i++) out[i] = d.data[i * 4 + 3] > 100 ? 1 : 0; return out; };
+      this.m = { core: a(core.getImageData(0, 0, w, h)), zone: a(zone.getImageData(0, 0, w, h)) };
+      this.m.coreN = this.m.core.reduce((s, v) => s + v, 0) || 1;
+    },
+    paintStrokes(ctx, w, h, width, color) {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = width; ctx.strokeStyle = color; ctx.fillStyle = color;
+      this.strokes.forEach(st => {
+        if (st.length === 1) { ctx.beginPath(); ctx.arc(st[0][0] * w, st[0][1] * h, width / 2, 0, Math.PI * 2); ctx.fill(); return; }
+        ctx.beginPath(); ctx.moveTo(st[0][0] * w, st[0][1] * h);
+        for (let i = 1; i < st.length; i++) ctx.lineTo(st[i][0] * w, st[i][1] * h);
+        ctx.stroke();
+      });
+    },
+    score() {
+      if (!this.m || !this.strokes.length) return { cover: 0, out: 0 };
+      const w = this.EW, h = this.EH;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      this.paintStrokes(x, w, h, h * 0.15, '#000');   // 넓은 붓: 획 가운데만 지나가도 덮임
+      const wide = x.getImageData(0, 0, w, h).data;
+      x.clearRect(0, 0, w, h);
+      this.paintStrokes(x, w, h, h * 0.05, '#000');   // 실제 굵기: 밖으로 나간 정도
+      const thin = x.getImageData(0, 0, w, h).data;
+      let hit = 0, ink = 0, out = 0;
+      for (let i = 0; i < w * h; i++) {
+        if (this.m.core[i] && wide[i * 4 + 3] > 100) hit++;
+        if (thin[i * 4 + 3] > 100) { ink++; if (!this.m.zone[i]) out++; }
+      }
+      return { cover: hit / this.m.coreN, out: ink ? out / ink : 0 };
+    },
+    redrawInk() {
+      const cv = $('wInk'), ctx = cv.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+      const color = this.solved ? getComputedStyle(document.body).getPropertyValue('--ok').trim() : getComputedStyle(document.body).getPropertyValue('--coral').trim();
+      this.paintStrokes(ctx, cv.width, cv.height, cv.height * 0.055, color);
+    },
+    resize() {
+      const r = $('wPad').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!r.width) return;
+      ['wGuide', 'wInk'].forEach(id => { const c = $(id); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); });
+      this.drawGuide($('wGuide').getContext('2d'), $('wGuide').width, $('wGuide').height);
+      this.redrawInk();
+    },
+    show(ch, talk = true) {
+      this.ch = ch; this.strokes = []; this.solved = false; this.tries = 0;
+      $('wOk').classList.remove('on'); $('wMeter').style.width = '0';
+      document.querySelectorAll('#wKeys .key').forEach(k => k.setAttribute('aria-current', k.dataset.ch === ch));
+      const k = document.querySelector(`#wKeys .key[data-ch="${ch}"]`); if (k) k.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      document.fonts.load('700 100px Andika').then(() => { this.buildMask(); this.resize(); });
+      if (talk) this.talk(`${this.up ? '대문자' : '소문자'}를 손가락으로 따라 써 봐요.`);
+    },
+    talk(ko) {
+      this.bud.say(ko, false);
+      NB.speak([{ text: ko, lang: 'ko' }, { text: L(this.ch), lang: 'en', rate: .8 }], 'ko');
+    },
+    check() {
+      const { cover, out } = this.score();
+      $('wMeter').style.width = Math.min(100, Math.round(cover / 0.8 * 100)) + '%';
+      if (this.solved) return;
+      if (cover >= 0.8 && out <= 0.3) return this.success();
+      if (out > 0.45 && this.strokes.length >= 2) {
+        this.tries++;
+        if (this.tries === 1) this.bud.say('회색 글자 안쪽을 따라가 볼까요?');
+        else if (this.tries === 2) this.bud.say('천천히 해도 괜찮아요. 지우고 다시 써 볼까요?');
+      }
+    },
+    success() {
+      this.solved = true; this.redrawInk();
+      $('wOk').classList.add('on');
+      NB.sfx.chime(); NB.stat('abc.write'); NB.burstAt($('wPad'), 16);
+      const S = NB.state; S.written = S.written || [];
+      const id = (this.up ? 'U' : 'l') + this.ch;
+      if (!S.written.includes(id)) { S.written.push(id); NB.save(); }
+      const k = document.querySelector(`#wKeys .key[data-ch="${this.ch}"]`); if (k) k.classList.add('done');
+      const pr = ['끝까지 따라 썼어요!', '선 안쪽으로 천천히 잘 썼어요!', '손가락이 글자 길을 잘 찾았어요!', '한 획 한 획 정성껏 썼네요!'][Math.floor(Math.random() * 4)];
+      this.bud.say(pr, false);
+      NB.speak([{ text: pr, lang: 'ko' }, { text: `${L(this.ch)} ${LETTERS[this.ch][0]}.`, lang: 'en', rate: .8 }], 'ko');
+      setTimeout(() => {
+        if (this.dots.tick()) {
+          NB.addStars(2, '다섯 글자 완성'); NB.confetti(120); NB.sfx.win();
+          setTimeout(() => { NB.giftSticker(.4); this.dots.reset(); this.next(); }, 1600);
+        } else this.next();
+      }, 2200);
+    },
+    next() { const i = ABC.indexOf(this.ch); this.show(ABC[(i + 1) % 26]); },
+    keys() {
+      const S = NB.state, done = S.written || [];
+      $('wKeys').innerHTML = '';
+      ABC.forEach(ch => {
+        const b = document.createElement('button');
+        b.className = 'key' + (NB.isVowel(ch) ? ' v' : '') + (done.includes((this.up ? 'U' : 'l') + ch) ? ' done' : '');
+        b.textContent = this.up ? ch.toUpperCase() : ch; b.dataset.ch = ch; b.setAttribute('aria-label', ch);
+        b.addEventListener('click', () => { NB.sfx.tap(); this.show(ch); });
+        $('wKeys').appendChild(b);
+      });
+    },
+    setCase(up) {
+      if (!up && !NB.isPremium()) { NB.kidLocked(this.bud); return; }
+      this.up = up;
+      $('wCase').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.case === 'up') === up));
+      this.keys(); this.show(this.ch, false); NB.sfx.tap();
+    },
+    entered: false,
+    enter() {
+      if (!this.entered) { this.entered = true; this.keys(); this.show(this.ch); }
+      else requestAnimationFrame(() => this.resize());
+    },
+    init() {
+      this.up = !NB.isPremium() || NB.state.age !== 'older';
+      $('wCase').querySelectorAll('button').forEach(b => {
+        b.setAttribute('aria-pressed', (b.dataset.case === 'up') === this.up);
+        b.addEventListener('click', () => this.setCase(b.dataset.case === 'up'));
+      });
+      $('wHear').innerHTML = I('sound') + '듣기';
+      $('wClear').innerHTML = I('erase') + '지우기';
+      $('wNext').innerHTML = '다음 글자' + I('next');
+      $('wOk').innerHTML = I('check') + '잘 썼어요!';
+      $('wHear').addEventListener('click', () => this.talk(`${LETTERS[this.ch][0]}의 ${this.up ? '대문자' : '소문자'}예요.`));
+      $('wClear').addEventListener('click', () => { this.strokes = []; this.solved = false; $('wOk').classList.remove('on'); $('wMeter').style.width = '0'; this.redrawInk(); NB.sfx.down(); });
+      $('wNext').addEventListener('click', () => { NB.sfx.tap(); this.next(); });
+      const cv = $('wInk');
+      const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+      cv.addEventListener('pointerdown', e => {
+        if (this.solved) return;
+        e.preventDefault(); cv.setPointerCapture(e.pointerId);
+        this.cur = [pt(e)]; this.strokes.push(this.cur); this.redrawInk();
+      });
+      cv.addEventListener('pointermove', e => {
+        if (!this.cur) return;
+        const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+        evs.forEach(ev => this.cur.push(pt(ev)));
+        this.redrawInk();
+      });
+      const up = () => { if (!this.cur) return; this.cur = null; this.check(); };
+      cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+      let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (active() === 'write') this.resize(); }, 120); });
+    }
+  };
+
   /* ---------- 찾기 놀이: 5문제 한 판, 단계적 도움 ---------- */
   const quiz = {
     word: '', gap: 0, ans: '', miss: 0, locked: false, mode: 'first',
@@ -371,7 +588,7 @@
     }
   };
 
-  make.init(); quiz.init(); abc.init();
+  make.init(); write.init(); quiz.init(); abc.init();
   NB.ready(() => abc.show('a'), 'bean');
 })();
 </script>

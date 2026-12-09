@@ -1,7 +1,7 @@
 /* nblocks 공용: 저장, 별·스티커, 보호자/프리미엄, 소리, 아이콘, 캐릭터(SVG), 효과 */
 window.NB = (() => {
   'use strict';
-  const CFG = Object.assign({ PRICE_TEXT: '', PAYMENT_URL: '', CONTACT_URL: '', CODE_SALT: '', CODE_HASHES: [] }, window.NB_CONFIG || {});
+  const CFG = Object.assign({ PRICE_TEXT: '', PAYMENT_URL: '', CONTACT_URL: '', CODE_SALT: '', CODE_HASHES: [], BUSINESS: {} }, window.NB_CONFIG || {});
   const FREE_MAX_NUM = 20;
   const C = {
     ink: '#242A39', blue: '#537DDB', blueD: '#375EB5', navy: '#304D8C', navyD: '#243D74',
@@ -37,6 +37,8 @@ window.NB = (() => {
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
     erase: '<path d="M9 5.5h11v13H9L3 12z"/><path d="m12 9.5 4.5 5m0-5-4.5 5"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    pencil: '<path d="M4.5 19.5 5.6 15 16 4.6a2.1 2.1 0 0 1 3 3L8.6 18z"/><path d="m14 6.6 3 3"/>',
+    next: '<path d="M5 12h13"/><path d="m13 6.5 5.5 5.5-5.5 5.5"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     minus: '<path d="M5 12h14"/>',
     shuffle: '<path d="M3.5 7h3.5c4.5 0 5.5 10 10 10h3.5"/><path d="M3.5 17h3.5c1.6 0 2.7-1.3 3.6-3"/><path d="M13.4 10c.9-1.7 2-3 3.6-3h3.5"/><path d="m18 4 3 3-3 3M18 14l3 3-3 3"/>',
@@ -500,10 +502,14 @@ window.NB = (() => {
     h.querySelectorAll('.nb-nav a').forEach(a => a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') say(a.dataset.say); }));
     const f = document.createElement('footer');
     f.className = 'nb-foot';
-    f.innerHTML = `nblocks · 블록 친구들과 배우는 숫자와 알파벳 · 회원가입·광고·개인정보 수집 없음 · 기록은 이 기기에만 저장돼요`;
+    const B = CFG.BUSINESS || {};
+    const biz = B.name ? [B.name, B.owner && `대표 ${B.owner}`, B.regNo && `사업자등록번호 ${B.regNo}`, B.mailOrderNo && `통신판매업 ${B.mailOrderNo}`, B.address, B.email, B.phone].filter(Boolean).join(' · ') : '';
+    f.innerHTML = `<div>nblocks · 블록 친구들과 배우는 숫자와 알파벳 · 회원가입·광고 없음 · 기록은 이 기기에만 저장돼요</div>
+      <nav class="links"><a href="policy.html#terms">이용약관</a><a href="policy.html#privacy"><b>개인정보처리방침</b></a><a href="policy.html#refund">환불 안내</a></nav>
+      ${biz ? `<div>${biz}</div>` : ''}`;
     document.body.appendChild(f);
     renderTop();
-    if (active !== 'parents') { dailyBonus(); breakWatch(); }
+    if (active !== 'parents' && active !== 'policy') { dailyBonus(); breakWatch(); }
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
