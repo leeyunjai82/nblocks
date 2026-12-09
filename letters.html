@@ -3,391 +3,279 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>nblocks · 알파벳 블록</title>
-<meta name="description" content="글자 블록을 이어 붙이며 알파벳과 영어 단어 읽기를 익히는 학습 페이지">
+<title>알파벳 · nblocks</title>
+<meta name="description" content="글자콩을 줄 세워 알파벳과 영어 단어를 익혀요">
+<meta name="theme-color" content="#FBF6EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/core.css">
 <style>
-  :root{
-    --bg:#f6f4ef; --panel:#ffffff; --ink:#1f2328; --muted:#6b7280; --line:#e5e1d8;
-    --vow:#e8505b; --vow-d:#b7333d;
-    --con:#2f7de1; --con-d:#1d5fb3;
-    --ok:#16a34a; --bad:#dc2626;
-    --tile:54px; --radius:14px;
+  .keys{display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:10px; margin-top:18px}
+  .key{
+    height:var(--tap); border:0; border-radius:var(--r-md); cursor:pointer; font:700 38px var(--f-letter);
+    background:#fff; color:var(--ink); box-shadow:var(--sh-1),var(--press); transition:transform var(--t-tap) var(--e-out);
+    position:relative;
   }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
-  body{
-    font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
-    background:var(--bg); color:var(--ink); -webkit-tap-highlight-color:transparent;
-  }
-  header{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; max-width:1040px; margin:0 auto}
-  .brand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; color:inherit; text-decoration:none}
-  .logo{display:grid; grid-template-columns:repeat(2,12px); gap:2px}
-  .logo i{width:12px;height:12px;border-radius:3px;background:var(--con)}
-  .logo i:nth-child(1),.logo i:nth-child(4){background:var(--vow)}
-  nav{display:flex; gap:6px; background:#ebe7de; padding:4px; border-radius:999px}
-  nav button{border:0; background:transparent; padding:9px 16px; border-radius:999px; font:inherit; font-weight:700; color:var(--muted); cursor:pointer; min-height:40px}
-  nav button[aria-selected="true"]{background:var(--panel); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  main{max-width:1040px; margin:0 auto; padding:0 18px 40px}
-  section[hidden]{display:none}
-  .panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px}
-  .row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
-  .grow{flex:1}
-  .btn{border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; font-weight:700; padding:10px 14px; border-radius:12px; cursor:pointer; min-height:44px; min-width:44px; transition:transform .06s ease}
-  .btn:active{transform:scale(.96)}
-  .btn.dark{background:var(--ink); color:#fff; border-color:var(--ink)}
-  .btn.ghost{background:transparent}
-  .btn:disabled{opacity:.4; cursor:not-allowed}
-  .btn[aria-pressed="true"]{background:var(--ink); color:#fff; border-color:var(--ink)}
+  .key::after{content:""; position:absolute; left:50%; bottom:9px; width:16px; height:4px; margin-left:-8px; border-radius:2px; background:var(--blue)}
+  .key.v::after{background:var(--coral)}
+  .key:active{transform:translateY(2px) scale(.96)}
+  .key[aria-current="true"]{background:var(--coral-tint)}
 
-  /* 글자 블록 */
-  .tile{
-    width:var(--tile); height:var(--tile); border-radius:10px; border:0; cursor:pointer;
-    display:inline-flex; align-items:center; justify-content:center;
-    font:900 calc(var(--tile)*.56)/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
-    color:#fff; background:var(--c,var(--con));
-    box-shadow:inset 0 -5px 0 var(--cd,var(--con-d)), inset 0 2px 0 rgba(255,255,255,.35);
-    transition:transform .08s ease;
-  }
-  .tile.v{--c:var(--vow); --cd:var(--vow-d)}
-  .tile:active{transform:scale(.93)}
-  .tile.hl{transform:translateY(-8px) scale(1.06); outline:3px solid #ffd24a; outline-offset:2px}
-  .tile.pop{animation:pop .2s ease-out both}
-  @keyframes pop{from{transform:scale(.4); opacity:0} to{transform:scale(1); opacity:1}}
-  .tile.blank{background:#fff; color:var(--muted); box-shadow:none; border:3px dashed #c4c0b6; cursor:default}
+  .hero{display:grid; grid-template-columns:auto auto 1fr; gap:24px; align-items:center}
+  .hero .pic{width:150px; height:150px; border-radius:var(--r-lg); background:var(--sunk); display:flex; align-items:center; justify-content:center; font-size:88px}
+  .hero .big{font:700 clamp(64px,9vw,104px)/1 var(--f-letter)}
+  .hero .word{font:700 40px/1.3 var(--f-letter); margin:6px 0 10px}
+  .hero .word u{text-decoration:none; color:var(--coral-t); border-bottom:5px solid var(--coral); padding:0 2px}
+  .hero .ko{font:500 18px var(--f-body); color:var(--ink-2)}
+  .legend{display:flex; gap:18px; font-size:15px; color:var(--ink-2); align-items:center}
+  .legend i{display:inline-block; width:16px; height:4px; border-radius:2px; margin-right:6px; vertical-align:middle}
 
-  .alpha{display:grid; grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr)); gap:8px; justify-items:center; margin-top:14px}
-
-  .card{display:flex; gap:20px; align-items:center; flex-wrap:wrap}
-  .card .big{font:900 clamp(72px,14vw,120px)/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif; letter-spacing:4px}
-  .card .big.v{color:var(--vow)} .card .big.c{color:var(--con)}
-  .emoji{font-size:clamp(56px,10vw,84px); line-height:1}
-  .word{font-size:26px; font-weight:800}
-  .word u{text-decoration-thickness:4px; text-underline-offset:5px}
-  .muted{color:var(--muted)}
-
-  /* 단어 만들기 */
   .line{
-    min-height:calc(var(--tile) + 40px); margin-top:14px; padding:16px; border-radius:12px;
-    background:#fbfaf7; border:1px dashed var(--line);
-    display:flex; align-items:flex-end; gap:0; flex-wrap:wrap;
+    min-height:170px; margin-top:16px; padding:20px; border-radius:var(--r-lg); background:var(--sunk);
+    display:flex; align-items:flex-end; justify-content:center; flex-wrap:wrap; gap:2px;
   }
-  .line .tile{border-radius:0}
-  .line .tile:first-child{border-top-left-radius:10px; border-bottom-left-radius:10px}
-  .line .tile:last-child{border-top-right-radius:10px; border-bottom-right-radius:10px}
-  .line .tile + .tile{margin-left:2px}
-  .line .hint{color:var(--muted); align-self:center}
-  .found{display:flex; align-items:center; gap:12px; min-height:64px; margin-top:10px; font-size:22px; font-weight:800}
-  .found .emoji{font-size:52px}
-  .goal{display:none; padding:8px 12px; border-radius:10px; background:#eef4fd; color:var(--con-d); font-weight:800}
-  .goal.on{display:inline-flex; align-items:center; gap:8px}
-  .goal.done{background:#e3f6e9; color:var(--ok)}
+  .line .slot{transition:transform var(--t-ui) var(--e-spring)}
+  .line .slot.hl{transform:translateY(-18px) scale(1.08)}
+  .line .hint{color:var(--ink-3); align-self:center; font:700 20px var(--f-ui)}
+  .found{display:flex; align-items:center; justify-content:center; gap:14px; min-height:84px; margin-top:12px}
+  .found .pic{width:76px; height:76px; border-radius:var(--r-md); background:var(--coral-tint); display:flex; align-items:center; justify-content:center; font-size:46px}
+  .found b{font:700 40px var(--f-letter)}
+  .goal{display:none; align-items:center; gap:10px; background:var(--sun-tint); border-radius:var(--r-md); padding:8px 16px; font:700 20px var(--f-ui)}
+  .goal.on{display:flex} .goal.done{background:var(--ok-tint); color:var(--ok-t)}
+  .goal .pic{font-size:40px}
 
-  /* 퀴즈 */
-  .qcard{display:flex; align-items:center; gap:22px; flex-wrap:wrap; margin-top:14px}
-  .qword{display:flex; gap:2px}
-  .qword .tile{border-radius:0; cursor:default}
-  .qword .tile:first-child{border-top-left-radius:10px; border-bottom-left-radius:10px}
-  .qword .tile:last-child{border-top-right-radius:10px; border-bottom-right-radius:10px}
-  .choices{display:flex; gap:14px; margin-top:18px; flex-wrap:wrap}
-  .choices .tile{--tile:72px}
-  .choices .tile.right{outline:4px solid var(--ok); outline-offset:3px}
-  .choices .tile.wrong{opacity:.35; cursor:not-allowed}
-  .score{display:flex; gap:16px; font-weight:800}
-  .score span{color:var(--muted); font-weight:600}
-  .msg{min-height:28px; font-weight:800; font-size:18px; margin-top:12px}
-  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)}
-  select{font:inherit; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:#fff; min-height:44px}
-
-  footer{max-width:1040px; margin:0 auto; padding:0 18px 30px; color:var(--muted); font-size:13px}
-  @media (max-width:720px){
-    :root{--tile:44px}
-    header{flex-direction:column; align-items:flex-start}
-  }
+  .qcard{display:flex; align-items:center; justify-content:center; gap:24px; flex-wrap:wrap; margin-top:18px; min-height:160px}
+  .qcard .pic{width:140px; height:140px; border-radius:var(--r-lg); background:var(--sunk); display:flex; align-items:center; justify-content:center; font-size:84px}
+  .qword{display:flex; gap:2px; align-items:flex-end}
+  .blank{width:64px; height:80px; border:3px dashed #D9CFBF; border-radius:32px 32px 22px 22px; display:flex; align-items:center; justify-content:center; font:700 30px var(--f-head); color:var(--ink-3)}
+  .choices{display:flex; justify-content:center; gap:18px; margin-top:20px; flex-wrap:wrap}
+  .choices button{background:#fff; border:0; cursor:pointer; padding:10px 14px 6px; border-radius:var(--r-lg); box-shadow:var(--sh-1),var(--press); min-width:100px; transition:transform var(--t-tap)}
+  .choices button:active{transform:scale(.96)}
+  .choices button.right{background:var(--ok-tint); box-shadow:0 0 0 4px var(--ok)}
+  .choices button.faded{opacity:.25; pointer-events:none}
+  .lock{display:inline-flex; align-items:center; gap:4px; color:var(--ink-3); font-size:14px}
+  .lock .ico{width:16px; height:16px}
+  @media (max-width:760px){ .hero{grid-template-columns:auto 1fr} .hero .pic{grid-row:span 2; width:110px; height:110px; font-size:64px} .keys{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))} .key{height:68px; font-size:32px} }
 </style>
 </head>
-<body>
-<header>
-  <a class="brand" href="./" title="처음 화면"><span class="logo"><i></i><i></i><i></i><i></i></span>nblocks <span style="font-weight:600;color:var(--muted)">알파벳 블록</span></a>
-  <nav role="tablist" aria-label="모드">
-    <button role="tab" aria-selected="true" data-tab="abc">글자</button>
-    <button role="tab" aria-selected="false" data-tab="make">단어 만들기</button>
-    <button role="tab" aria-selected="false" data-tab="quiz">퀴즈</button>
-  </nav>
-</header>
-
+<body class="letters">
 <main>
+  <div class="seg" role="tablist" aria-label="알파벳 놀이">
+    <button role="tab" aria-selected="true" data-tab="abc"></button>
+    <button role="tab" aria-selected="false" data-tab="make"></button>
+    <button role="tab" aria-selected="false" data-tab="quiz"></button>
+  </div>
+
   <!-- 글자 -->
-  <section id="abc" class="panel" role="tabpanel">
-    <div class="card">
-      <div class="big c" id="aBig">Aa</div>
-      <div class="emoji" id="aEmoji">🍎</div>
-      <div class="grow">
+  <section id="abc" class="panel">
+    <div class="hero">
+      <div class="breathe" id="aWho" style="cursor:pointer"></div>
+      <div class="pic" id="aPic"></div>
+      <div>
+        <div class="big" id="aBig"></div>
         <div class="word" id="aWord"></div>
-        <div class="muted" id="aInfo"></div>
+        <div class="ko" id="aKo"></div>
       </div>
-      <button class="btn" id="aSpeak">🔊 듣기</button>
     </div>
-    <div class="row" style="margin-top:14px">
-      <div class="row" role="group" aria-label="글자 모양">
-        <button class="btn" id="caseUp" aria-pressed="true">ABC</button>
-        <button class="btn" id="caseLo" aria-pressed="false">abc</button>
-      </div>
+    <div class="row" style="margin-top:18px">
+      <div class="seg" style="margin:0"><button id="caseUp" aria-pressed="true">ABC</button><button id="caseLo" aria-pressed="false">abc</button></div>
+      <button class="btn" id="aSpeak"></button>
       <span class="grow"></span>
-      <span class="muted"><b style="color:var(--vow)">빨강</b> = 모음(a e i o u) · <b style="color:var(--con)">파랑</b> = 자음</span>
+      <div class="legend"><span><i style="background:var(--coral)"></i>모음 a e i o u</span><span><i style="background:var(--blue)"></i>자음</span></div>
     </div>
-    <div class="alpha" id="aGrid"></div>
+    <div class="keys" id="aKeys"></div>
   </section>
 
   <!-- 단어 만들기 -->
-  <section id="make" class="panel" role="tabpanel" hidden>
+  <section id="make" class="panel" hidden>
     <div class="row">
-      <span class="goal" id="mGoal"></span>
+      <div class="goal" id="mGoal"></div>
       <span class="grow"></span>
-      <button class="btn ghost" id="mChallenge">🎯 문제 내기</button>
-      <button class="btn" id="mRead">🔊 읽기</button>
-      <button class="btn" id="mBack">⌫</button>
-      <button class="btn ghost" id="mClear">지우기</button>
+      <button class="btn reward" id="mChallenge"></button>
+      <button class="btn" id="mRead"></button>
+      <button class="btn" id="mBack" aria-label="한 글자 지우기"></button>
     </div>
     <div class="line" id="mLine"></div>
     <div class="found" id="mFound" aria-live="polite"></div>
-    <div class="alpha" id="mKeys"></div>
-    <p class="muted" style="font-size:14px">블록을 눌러 단어를 이어 붙이세요. 키보드로 a~z 입력, Backspace 삭제, Enter 읽기.</p>
+    <div class="keys" id="mKeys"></div>
   </section>
 
-  <!-- 퀴즈 -->
-  <section id="quiz" class="panel" role="tabpanel" hidden>
+  <!-- 찾기 놀이 -->
+  <section id="quiz" class="panel" hidden>
     <div class="row">
-      <label>문제
-        <select id="qMode">
-          <option value="first">첫 글자 찾기</option>
-          <option value="any">빠진 글자 찾기</option>
-        </select>
-      </label>
-      <span class="grow"></span>
-      <div class="score">
-        <div><span>점수</span> <b id="qScore">0</b></div>
-        <div><span>연속</span> <b id="qStreak">0</b></div>
-        <div><span>최고 연속</span> <b id="qBest">0</b></div>
-      </div>
+      <div id="qBuddy" class="grow"></div>
+      <div class="dots" id="qDots" aria-label="진행"></div>
+    </div>
+    <div class="seg" style="margin:8px 0 0" id="qMode">
+      <button data-mode="first" aria-pressed="true">첫 글자</button>
+      <button data-mode="any" aria-pressed="false">빠진 글자</button>
+      <button data-mode="sound" aria-pressed="false" data-lock>소리만 듣기</button>
     </div>
     <div class="qcard">
-      <div class="emoji" id="qEmoji"></div>
+      <div class="pic" id="qPic"></div>
       <div class="qword" id="qWord"></div>
-      <button class="btn" id="qSpeak">🔊 듣기</button>
     </div>
-    <p style="font-weight:800;font-size:18px;margin:16px 0 0">빈칸에 들어갈 글자는?</p>
     <div class="choices" id="qChoices"></div>
-    <div class="msg" id="qMsg" aria-live="polite"></div>
-    <div class="row"><span class="grow"></span><button class="btn dark" id="qNext">다음 문제 ▶</button></div>
   </section>
 </main>
 
-<footer>
-  nblocks · 블록으로 배우는 알파벳 · 음성은 브라우저 내장 TTS를 사용하며 서버로 전송되지 않습니다. 영어 음성이 없는 기기에서는 소리가 나지 않을 수 있습니다.
-</footer>
-
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
 <script>
 (() => {
   'use strict';
-
-  /* ---------- 데이터 ---------- */
-  const VOWELS = new Set(['a', 'e', 'i', 'o', 'u']);
+  NB.mount('letters', { theme: 'letters' });
+  const $ = id => document.getElementById(id);
+  const I = NB.icon;
+  const ABC = 'abcdefghijklmnopqrstuvwxyz'.split('');
   const LETTERS = {
-    a: ['apple', '🍎', '사과'],   b: ['ball', '⚽', '공'],      c: ['cat', '🐱', '고양이'],
-    d: ['dog', '🐶', '개'],       e: ['egg', '🥚', '달걀'],     f: ['fish', '🐟', '물고기'],
-    g: ['goat', '🐐', '염소'],    h: ['hat', '🎩', '모자'],     i: ['insect', '🐛', '곤충'],
-    j: ['juice', '🧃', '주스'],   k: ['kite', '🪁', '연'],      l: ['lion', '🦁', '사자'],
-    m: ['moon', '🌙', '달'],      n: ['nose', '👃', '코'],      o: ['octopus', '🐙', '문어'],
-    p: ['pig', '🐷', '돼지'],     q: ['queen', '👸', '여왕'],   r: ['rabbit', '🐰', '토끼'],
-    s: ['sun', '☀️', '해'],       t: ['tree', '🌳', '나무'],    u: ['umbrella', '☂️', '우산'],
-    v: ['van', '🚐', '승합차'],   w: ['whale', '🐳', '고래'],   x: ['box', '📦', '상자'],
-    y: ['yo-yo', '🪀', '요요'],   z: ['zebra', '🦓', '얼룩말'],
+    a: ['apple', '🍎', '사과'], b: ['ball', '⚽', '공'], c: ['cat', '🐱', '고양이'], d: ['dog', '🐶', '개'],
+    e: ['egg', '🥚', '달걀'], f: ['fish', '🐟', '물고기'], g: ['goat', '🐐', '염소'], h: ['hat', '🎩', '모자'],
+    i: ['insect', '🐛', '곤충'], j: ['juice', '🧃', '주스'], k: ['kite', '🪁', '연'], l: ['lion', '🦁', '사자'],
+    m: ['moon', '🌙', '달'], n: ['nose', '👃', '코'], o: ['octopus', '🐙', '문어'], p: ['pig', '🐷', '돼지'],
+    q: ['queen', '👸', '여왕'], r: ['rabbit', '🐰', '토끼'], s: ['sun', '☀️', '해'], t: ['tree', '🌳', '나무'],
+    u: ['umbrella', '☂️', '우산'], v: ['van', '🚐', '승합차'], w: ['whale', '🐳', '고래'], x: ['box', '📦', '상자'],
+    y: ['yo-yo', '🪀', '요요'], z: ['zebra', '🦓', '얼룩말'],
   };
-  // 단어 만들기·퀴즈용 단어
+  // 앞 15개 = 무료
   const WORDS = {
-    cat: '🐱', dog: '🐶', pig: '🐷', hen: '🐔', fox: '🦊', bat: '🦇', ant: '🐜', bee: '🐝', cow: '🐮', owl: '🦉',
-    sun: '☀️', hat: '🎩', bus: '🚌', bed: '🛏️', cup: '☕', box: '📦', map: '🗺️', pen: '🖊️', egg: '🥚', net: '🥅',
-    key: '🔑', car: '🚗', ice: '🧊', jam: '🍓', zip: '🤐', web: '🕸️', van: '🚐', mug: '🍺', log: '🪵', toy: '🧸',
+    cat: '🐱', dog: '🐶', pig: '🐷', sun: '☀️', hat: '🎩', bus: '🚌', bed: '🛏️', cup: '☕', box: '📦', egg: '🥚',
+    fox: '🦊', hen: '🐔', ant: '🐜', bee: '🐝', map: '🗺️',
+    bat: '🦇', cow: '🐮', owl: '🦉', pen: '🖊️', net: '🥅', key: '🔑', car: '🚗', ice: '🧊', jam: '🍓', web: '🕸️',
+    van: '🚐', log: '🪵', toy: '🧸', fan: '🪭', bag: '👜', leg: '🦵', ear: '👂', eye: '👁️', pie: '🥧', yak: '🐃',
     fish: '🐟', frog: '🐸', duck: '🦆', bear: '🐻', lion: '🦁', star: '⭐', moon: '🌙', tree: '🌳', cake: '🎂', ball: '⚽',
     kite: '🪁', book: '📖', milk: '🥛', ship: '🚢', rain: '🌧️', snow: '❄️', fire: '🔥', hand: '✋', nose: '👃', door: '🚪',
+    sock: '🧦', bell: '🔔', corn: '🌽', worm: '🪱', crab: '🦀',
   };
-  const ABC = 'abcdefghijklmnopqrstuvwxyz'.split('');
-  const isV = ch => VOWELS.has(ch.toLowerCase());
-
-  /* ---------- 음성(브라우저 내장 TTS) ---------- */
-  let enVoice = null;
-  function pickVoice() {
-    if (!('speechSynthesis' in window)) return;
-    const vs = speechSynthesis.getVoices();
-    enVoice = vs.find(v => /^en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
-  }
-  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-
-  // parts: [{text, rate, onstart}] 를 순서대로 읽기
-  function speakSeq(parts) {
-    if (!('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
-    parts.forEach(p => {
-      const u = new SpeechSynthesisUtterance(p.text);
-      u.lang = 'en-US';
-      if (enVoice) u.voice = enVoice;
-      u.rate = p.rate || 0.85;
-      if (p.onstart) u.onstart = p.onstart;
-      if (p.onend) u.onend = p.onend;
-      speechSynthesis.speak(u);
-    });
-  }
-  const say = (text, rate) => speakSeq([{ text, rate }]);
-  // 글자 이름: 'a'를 그대로 넣으면 관사로 읽히는 엔진이 있어 대문자로 전달
-  const letterName = ch => ch.toUpperCase() + '.';
-
-  /* ---------- 효과음 ---------- */
-  let actx = null;
-  function beep(freq = 520, dur = 0.07, type = 'sine', vol = 0.06) {
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(vol, actx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-      o.connect(g).connect(actx.destination);
-      o.start(); o.stop(actx.currentTime + dur);
-    } catch (e) { /* 오디오 미지원 환경은 무시 */ }
-  }
-  const chime = () => { beep(660, .09); setTimeout(() => beep(880, .14), 90); };
-  const buzz = () => beep(180, .18, 'square', .04);
-
-  /* ---------- 공통 ---------- */
-  function tile(ch, parent, opt = {}) {
-    const t = document.createElement(opt.tag || 'button');
-    t.className = 'tile' + (isV(ch) ? ' v' : '') + (opt.pop ? ' pop' : '');
-    t.textContent = ch;
-    if (opt.tag === 'div') t.setAttribute('role', 'img');
-    t.setAttribute('aria-label', ch);
-    if (parent) parent.appendChild(t);
-    return t;
-  }
-  let upper = true;
+  const ALL = Object.keys(WORDS), FREE = ALL.slice(0, 15);
+  const pool = () => NB.isPremium() ? ALL : FREE;
+  let upper = NB.state.age !== 'older';
   const shown = ch => upper ? ch.toUpperCase() : ch;
+  const L = ch => ch.toUpperCase() + '.';   // 'a'를 관사로 읽는 엔진 대비
 
-  /* ---------- 탭 ---------- */
-  const tabs = document.querySelectorAll('nav [role=tab]');
+  // 아이콘·라벨
+  const TL = { abc: ['letters', '글자'], make: ['words', '단어 만들기'], quiz: ['target', '찾기 놀이'] };
+  document.querySelectorAll('.seg [data-tab]').forEach(b => b.innerHTML = I(TL[b.dataset.tab][0]) + TL[b.dataset.tab][1]);
+  $('aSpeak').innerHTML = I('sound') + '듣기';
+  $('mChallenge').innerHTML = I('target') + '문제 내기';
+  $('mRead').innerHTML = I('sound') + '읽기';
+  $('mBack').innerHTML = I('erase');
+  if (!NB.isPremium()) document.querySelectorAll('[data-lock]').forEach(b => b.insertAdjacentHTML('beforeend', ` <span class="lock">${I('lock')}</span>`));
+
+  function key(ch, parent, onClick) {
+    const b = document.createElement('button');
+    b.className = 'key' + (NB.isVowel(ch) ? ' v' : '');
+    b.textContent = shown(ch);
+    b.setAttribute('aria-label', ch);
+    b.addEventListener('click', () => onClick(b));
+    parent.appendChild(b);
+  }
+
+  const tabs = document.querySelectorAll('.seg [role=tab]');
   tabs.forEach(t => t.addEventListener('click', () => {
     tabs.forEach(x => x.setAttribute('aria-selected', x === t ? 'true' : 'false'));
-    document.querySelectorAll('[role=tabpanel]').forEach(p => p.hidden = p.id !== t.dataset.tab);
-    if (t.dataset.tab === 'quiz' && !quiz.word) quiz.next();
+    document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== t.dataset.tab);
+    NB.sfx.tap();
+    ({ abc, make, quiz })[t.dataset.tab].enter();
   }));
-  const active = () => document.querySelector('nav [aria-selected=true]').dataset.tab;
+  const active = () => document.querySelector('.seg [aria-selected=true]').dataset.tab;
 
-  /* ---------- 글자 ---------- */
+  /* ---------- 글자: 이름 + 예시 단어(첫소리) ---------- */
   const abc = {
     cur: 'a',
     show(ch, speak = true) {
       this.cur = ch;
-      const [word, emoji, ko] = LETTERS[ch];
-      const big = document.getElementById('aBig');
-      big.textContent = ch.toUpperCase() + ch;
-      big.className = 'big ' + (isV(ch) ? 'v' : 'c');
-      document.getElementById('aEmoji').textContent = emoji;
-      const idx = word.indexOf(ch);
-      document.getElementById('aWord').innerHTML =
-        word.slice(0, idx) + '<u>' + word[idx] + '</u>' + word.slice(idx + 1) + ` <span class="muted" style="font-size:18px">(${ko})</span>`;
-      document.getElementById('aInfo').textContent =
-        (isV(ch) ? '모음' : '자음') + ` · ${ABC.indexOf(ch) + 1}번째 글자`;
-      if (speak) speakSeq([{ text: letterName(ch) }, { text: `${ch.toUpperCase()} is for ${word}.` }]);
+      const [w, e, ko] = LETTERS[ch];
+      $('aWho').innerHTML = NB.bean(ch.toUpperCase() + ch, { size: 130, delay: 0 });
+      NB.hop($('aWho'));
+      $('aPic').textContent = e;
+      $('aBig').textContent = ch.toUpperCase() + ' ' + ch;
+      const i = w.indexOf(ch);
+      $('aWord').innerHTML = `${w.slice(0, i)}<u>${w[i]}</u>${w.slice(i + 1)}`;
+      $('aKo').textContent = `${ko} · ${NB.isVowel(ch) ? '모음' : '자음'}`;
+      document.querySelectorAll('#aKeys .key').forEach(k => k.setAttribute('aria-current', k.getAttribute('aria-label') === ch));
+      if (speak) { NB.speak([{ text: L(ch) }, { text: `${ch.toUpperCase()} is for ${w}.` }, { text: w, rate: .7 }], 'en'); NB.stat('abc.view'); }
     },
-    grid() {
-      const g = document.getElementById('aGrid');
-      g.innerHTML = '';
-      ABC.forEach(ch => tile(shown(ch), g).addEventListener('click', () => { beep(); this.show(ch); }));
-    },
+    grid() { $('aKeys').innerHTML = ''; ABC.forEach(ch => key(ch, $('aKeys'), () => { NB.sfx.tap(); this.show(ch); })); },
+    enter() { this.show(this.cur, false); },
     init() {
-      document.getElementById('aSpeak').addEventListener('click', () => this.show(this.cur));
-      const up = document.getElementById('caseUp'), lo = document.getElementById('caseLo');
+      $('aSpeak').addEventListener('click', () => this.show(this.cur));
+      $('aWho').addEventListener('click', () => this.show(this.cur));
       const setCase = u => {
         upper = u;
-        up.setAttribute('aria-pressed', u); lo.setAttribute('aria-pressed', !u);
-        this.grid(); make.keys(); make.render(); quiz.renderWord();
+        $('caseUp').setAttribute('aria-pressed', u); $('caseLo').setAttribute('aria-pressed', !u);
+        this.grid(); make.keys(); make.render(); this.show(this.cur, false); NB.sfx.tap();
       };
-      up.addEventListener('click', () => setCase(true));
-      lo.addEventListener('click', () => setCase(false));
-      this.grid();
-      this.show('a', false);
+      $('caseUp').addEventListener('click', () => setCase(true));
+      $('caseLo').addEventListener('click', () => setCase(false));
+      $('caseUp').setAttribute('aria-pressed', upper); $('caseLo').setAttribute('aria-pressed', !upper);
+      this.grid(); this.show('a', false);
     }
   };
 
   /* ---------- 단어 만들기 ---------- */
   const make = {
-    word: '', goal: null, MAX: 8,
-    $line: document.getElementById('mLine'),
-    $found: document.getElementById('mFound'),
-    $goal: document.getElementById('mGoal'),
-
+    word: '', goal: null, MAX: 6, goals: 0,
     add(ch) {
-      if (this.word.length >= this.MAX) { buzz(); return; }
-      this.word += ch; beep(isV(ch) ? 700 : 520);
+      if (this.word.length >= this.MAX) { NB.sfx.soft(); NB.shake($('mLine')); return; }
+      this.word += ch;
+      (NB.isVowel(ch) ? NB.sfx.up : NB.sfx.tap)();
+      NB.sayEn(L(ch));
       this.render(true);
     },
-    back() { if (!this.word) return buzz(); this.word = this.word.slice(0, -1); beep(380); this.render(); },
-    clear() { this.word = ''; this.render(); },
-    render(popLast = false) {
-      this.$line.innerHTML = '';
-      if (!this.word) {
-        const h = document.createElement('span'); h.className = 'hint'; h.textContent = '여기에 글자 블록이 붙어요';
-        this.$line.appendChild(h);
-      }
-      [...this.word].forEach((ch, i) =>
-        tile(shown(ch), this.$line, { tag: 'div', pop: popLast && i === this.word.length - 1 }));
-      const emoji = WORDS[this.word];
-      this.$found.innerHTML = emoji ? `<span class="emoji">${emoji}</span><span>${this.word} — 단어 완성!</span>` : '';
+    back() { if (!this.word) return NB.sfx.soft(); this.word = this.word.slice(0, -1); NB.sfx.down(); this.render(); },
+    render(added = false) {
+      const line = $('mLine');
+      line.innerHTML = this.word
+        ? [...this.word].map((ch, i) => `<div class="slot${added && i === this.word.length - 1 ? ' pop' : ''}">${NB.bean(shown(ch), { size: 76 })}</div>`).join('')
+        : '<span class="hint">글자를 눌러 글자콩을 줄 세워요</span>';
+      const e = WORDS[this.word];
+      $('mFound').innerHTML = e ? `<span class="pic">${e}</span><b>${this.word}</b>` : '';
       if (this.goal) {
         const done = this.word === this.goal;
-        this.$goal.innerHTML = done ? `🎉 ${WORDS[this.goal]} ${this.goal} 완성!` : `🎯 만들어 보세요: <span style="font-size:28px">${WORDS[this.goal]}</span>`;
-        this.$goal.classList.toggle('done', done);
-        if (done && !this._doneSaid) { this._doneSaid = true; chime(); setTimeout(() => this.read(), 300); }
-      } else if (emoji && popLast) {
-        chime();
+        $('mGoal').innerHTML = done ? `${I('check')}<span>${this.goal} 완성!</span>` : `<span class="pic">${WORDS[this.goal]}</span><span>이걸 만들어 볼까요?</span>`;
+        $('mGoal').classList.toggle('done', done);
+      }
+      if (e && added) this.found();
+    },
+    found() {
+      NB.sfx.win();
+      setTimeout(() => this.read(), 300);
+      [...$('mLine').children].forEach((s, i) => setTimeout(() => NB.hop(s), i * 90));
+      NB.burstAt($('mFound'), 20);
+      const S = NB.state;
+      if (!S.words.includes(this.word)) { S.words.push(this.word); NB.save(); NB.stat('abc.words'); }
+      if (this.goal && this.word === this.goal && !this.goalDone) {
+        this.goalDone = true; this.goals++;
+        if (this.goals % 3 === 0) { NB.addStars(1, '단어 세 개 완성'); setTimeout(() => NB.giftSticker(.3), 2600); }
       }
     },
-    // 글자 하나씩 짚으며 읽고, 마지막에 단어 전체
     read() {
-      if (!this.word) return buzz();
-      const tiles = [...this.$line.querySelectorAll('.tile')];
-      const clear = () => tiles.forEach(t => t.classList.remove('hl'));
-      const parts = [...this.word].map((ch, i) => ({
-        text: letterName(ch), rate: 0.8,
-        onstart: () => { clear(); tiles[i] && tiles[i].classList.add('hl'); },
-      }));
-      parts.push({
-        text: this.word, rate: 0.8,
-        onstart: () => tiles.forEach(t => t.classList.add('hl')),
-        onend: () => setTimeout(clear, 400),
-      });
-      speakSeq(parts);
+      if (!this.word) return NB.sfx.soft();
+      const slots = [...$('mLine').querySelectorAll('.slot')];
+      const clear = () => slots.forEach(s => s.classList.remove('hl'));
+      const parts = [...this.word].map((ch, i) => ({ text: L(ch), rate: .8, onstart: () => { clear(); slots[i] && slots[i].classList.add('hl'); } }));
+      parts.push({ text: this.word, rate: .75, onstart: () => slots.forEach(s => s.classList.add('hl')), onend: () => setTimeout(clear, 400) });
+      NB.speak(parts, 'en');
     },
     challenge() {
-      const list = Object.keys(WORDS).filter(w => w !== this.goal);
-      this.goal = list[Math.floor(Math.random() * list.length)];
-      this._doneSaid = false;
-      this.word = '';
-      this.$goal.classList.add('on');
+      const p = pool().filter(w => w !== this.goal);
+      this.goal = p[Math.floor(Math.random() * p.length)];
+      this.goalDone = false; this.word = '';
+      $('mGoal').classList.add('on');
       this.render();
-      say(this.goal);
+      NB.speak([{ text: this.goal, rate: .75 }], 'en');
     },
-    keys() {
-      const k = document.getElementById('mKeys');
-      k.innerHTML = '';
-      ABC.forEach(ch => tile(shown(ch), k).addEventListener('click', () => this.add(ch)));
-    },
+    keys() { $('mKeys').innerHTML = ''; ABC.forEach(ch => key(ch, $('mKeys'), () => this.add(ch))); },
+    enter() {},
     init() {
-      document.getElementById('mBack').addEventListener('click', () => this.back());
-      document.getElementById('mClear').addEventListener('click', () => this.clear());
-      document.getElementById('mRead').addEventListener('click', () => this.read());
-      document.getElementById('mChallenge').addEventListener('click', () => this.challenge());
+      $('mBack').addEventListener('click', () => this.back());
+      $('mRead').addEventListener('click', () => this.read());
+      $('mChallenge').addEventListener('click', () => this.challenge());
       document.addEventListener('keydown', e => {
-        if (active() !== 'make' || e.ctrlKey || e.metaKey || e.altKey) return;
-        const key = e.key.toLowerCase();
-        if (/^[a-z]$/.test(key)) { e.preventDefault(); this.add(key); }
+        if (active() !== 'make' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.nb-modal,.nb-veil')) return;
+        const k = e.key.toLowerCase();
+        if (/^[a-z]$/.test(k)) { e.preventDefault(); this.add(k); }
         else if (e.key === 'Backspace') { e.preventDefault(); this.back(); }
         else if (e.key === 'Enter') { e.preventDefault(); this.read(); }
       });
@@ -395,82 +283,96 @@
     }
   };
 
-  /* ---------- 퀴즈 ---------- */
-  const BEST_KEY = 'nblocks.letters.best';
+  /* ---------- 찾기 놀이: 5문제 한 판, 단계적 도움 ---------- */
   const quiz = {
-    word: '', gap: 0, locked: false, score: 0, streak: 0,
-    best: Number(localStorage.getItem(BEST_KEY) || 0),
-    $word: document.getElementById('qWord'),
-    $choices: document.getElementById('qChoices'),
-    $msg: document.getElementById('qMsg'),
-    $mode: document.getElementById('qMode'),
-
+    word: '', gap: 0, ans: '', miss: 0, locked: false, mode: 'first',
+    talk(ko, en, rate = .75) {   // 한국어 안내 → 영어 소리를 끊기지 않게 이어서
+      this.bud.say(ko, false);
+      NB.speak([{ text: ko, lang: 'ko' }, { text: en, lang: 'en', rate }], 'ko');
+    },
+    bud: NB.buddy($('qBuddy'), 'bean'), dots: NB.dots($('qDots')),
     next() {
-      const list = Object.keys(WORDS).filter(w => w !== this.word);
-      this.word = list[Math.floor(Math.random() * list.length)];
-      this.gap = this.$mode.value === 'first' ? 0 : Math.floor(Math.random() * this.word.length);
-      this.locked = false; this.filled = false;
-      document.getElementById('qEmoji').textContent = WORDS[this.word];
-      this.$msg.textContent = ''; this.$msg.className = 'msg';
-      this.renderWord();
-
-      const ans = this.word[this.gap];
-      const pool = ABC.filter(c => c !== ans && isV(c) === isV(ans));   // 같은 종류(모음/자음)로 헷갈리게
-      const opts = new Set([ans]);
-      while (opts.size < 4) opts.add(pool[Math.floor(Math.random() * pool.length)]);
-      this.$choices.innerHTML = '';
-      [...opts].sort(() => Math.random() - 0.5).forEach(ch => {
-        const t = tile(shown(ch), this.$choices);
-        t.addEventListener('click', () => this.pick(t, ch));
+      this.locked = false; this.miss = 0; this.filled = false;
+      if (this.mode === 'sound') {
+        this.word = ''; this.ans = ABC[Math.floor(Math.random() * 26)];
+        $('qPic').innerHTML = I('sound'); $('qPic').querySelector('svg').style.cssText = 'width:72px;height:72px;color:var(--coral-t)';
+        $('qWord').innerHTML = '<div class="blank">?</div>';
+        this.talk('잘 듣고 어떤 글자인지 찾아요!', L(this.ans), .8);
+      } else {
+        const p = pool().filter(w => w !== this.word);
+        this.word = p[Math.floor(Math.random() * p.length)];
+        this.gap = this.mode === 'first' ? 0 : Math.floor(Math.random() * this.word.length);
+        this.ans = this.word[this.gap];
+        $('qPic').textContent = WORDS[this.word];
+        this.renderWord();
+        this.talk(this.mode === 'first' ? '그림 이름은 어떤 글자로 시작할까요?' : '빈칸에 들어갈 글자콩을 찾아요!', this.word);
+      }
+      const same = ABC.filter(c => c !== this.ans && NB.isVowel(c) === NB.isVowel(this.ans));
+      const opts = new Set([this.ans]);
+      while (opts.size < 3) opts.add(same[Math.floor(Math.random() * same.length)]);
+      $('qChoices').innerHTML = '';
+      [...opts].sort().forEach(ch => {
+        const b = document.createElement('button');
+        b.innerHTML = NB.bean(shown(ch), { size: 78 });
+        b.dataset.v = ch; b.setAttribute('aria-label', ch);
+        b.addEventListener('click', () => this.pick(b, ch));
+        $('qChoices').appendChild(b);
       });
-      say(this.word);
     },
     renderWord() {
-      if (!this.word) return;
-      this.$word.innerHTML = '';
-      [...this.word].forEach((ch, i) => {
-        const t = tile(i === this.gap && !this.filled ? '?' : shown(ch), this.$word, { tag: 'div' });
-        if (i === this.gap && !this.filled) t.className = 'tile blank';
-      });
+      $('qWord').innerHTML = [...this.word].map((ch, i) =>
+        i === this.gap && !this.filled ? '<div class="blank">?</div>' : NB.bean(shown(ch), { size: 64 })).join('');
     },
-    pick(t, ch) {
-      if (this.locked || t.classList.contains('wrong')) return;
-      if (ch === this.word[this.gap]) {
-        this.locked = true; this.filled = true;
-        t.classList.add('right');
-        this.score += 1; this.streak += 1;
-        if (this.streak > this.best) { this.best = this.streak; localStorage.setItem(BEST_KEY, this.best); }
-        this.renderWord();
-        this.$msg.textContent = `정답! ${this.word}`;
-        this.$msg.className = 'msg ok';
-        chime();
-        speakSeq([{ text: letterName(ch) }, { text: this.word }]);
-        setTimeout(() => { if (this.locked) this.next(); }, 2000);
+    hear() { this.word ? NB.speak([{ text: this.word, rate: .7 }], 'en') : NB.sayEn(L(this.ans)); },
+    pick(b, ch) {
+      if (this.locked) return;
+      NB.sayEn(L(ch));
+      if (ch === this.ans) return this.correct(b);
+      this.miss++; NB.stat('abc.quiz.miss'); NB.sfx.soft(); NB.shake(b);
+      if (this.miss === 1) {
+        this.talk(this.gap === 0 && this.word ? '첫소리를 잘 들어 봐요.' : '천천히 한 번 더 들어 봐요.', this.word || L(this.ans), .6);
+      } else if (this.miss === 2) {
+        b.classList.add('faded');
+        this.bud.say('이제 두 개 남았어요!');
       } else {
-        t.classList.add('wrong');
-        this.streak = 0;
-        this.$msg.textContent = '다시 들어 볼까요? 🔊 버튼을 눌러 보세요.';
-        this.$msg.className = 'msg bad';
-        buzz();
+        this.locked = true;
+        const r = $('qChoices').querySelector(`[data-v="${this.ans}"]`);
+        r.classList.add('right'); NB.pulse(r);
+        this.filled = true; if (this.word) this.renderWord();
+        this.bud.say('정답은 이 글자콩이에요. 같이 읽어 봐요!', false);
+        NB.speak([{ text: '정답은 이 글자콩이에요. 같이 읽어 봐요!', lang: 'ko' }, { text: L(this.ans), lang: 'en' }, { text: this.word || L(this.ans), lang: 'en', rate: .7 }], 'ko');
+        setTimeout(() => this.advance(), 3000);
       }
-      this.renderScore();
     },
-    renderScore() {
-      document.getElementById('qScore').textContent = this.score;
-      document.getElementById('qStreak').textContent = this.streak;
-      document.getElementById('qBest').textContent = this.best;
+    correct(b) {
+      this.locked = true; this.filled = true;
+      b.classList.add('right'); NB.hop(b); NB.burstAt(b, 12);
+      NB.sfx.chime(); NB.stat('abc.quiz.ok');
+      if (this.word) this.renderWord();
+      this.talk(this.miss ? '다시 들어 보고 찾았네!' : NB.praise(), this.word || L(this.ans));
+      setTimeout(() => this.advance(), 2200);
     },
+    advance() {
+      if (this.dots.tick()) {
+        NB.addStars(2, '한 판 완성'); NB.confetti(120); NB.sfx.win();
+        this.bud.say('다섯 문제를 끝까지 해냈어요!');
+        setTimeout(() => { NB.giftSticker(.4); this.dots.reset(); this.next(); }, 1600);
+      } else this.next();
+    },
+    enter() { if (!this.ans) this.next(); },
     init() {
-      document.getElementById('qNext').addEventListener('click', () => this.next());
-      document.getElementById('qSpeak').addEventListener('click', () => say(this.word));
-      this.$mode.addEventListener('change', () => this.next());
-      this.renderScore();
+      $('qPic').addEventListener('click', () => this.hear());
+      $('qMode').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.mode === 'sound' && !NB.isPremium()) { NB.kidLocked(this.bud); return; }
+        this.mode = b.dataset.mode;
+        $('qMode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+        this.dots.reset(); this.next(); NB.sfx.tap();
+      }));
     }
   };
 
-  make.init();
-  quiz.init();
-  abc.init();
+  make.init(); quiz.init(); abc.init();
+  NB.ready(() => abc.show('a'), 'bean');
 })();
 </script>
 </body>

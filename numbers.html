@@ -3,396 +3,276 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>nblocks · 숫자 블록</title>
-<meta name="description" content="블록을 쌓으며 수와 자릿값, 덧셈·뺄셈을 익히는 숫자 블록 학습 페이지">
+<title>숫자 · nblocks</title>
+<meta name="description" content="큐비를 쌓으며 수와 자릿값, 덧셈·뺄셈을 익혀요">
+<meta name="theme-color" content="#FBF6EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/core.css">
 <style>
-  :root{
-    --bg:#f6f4ef; --panel:#ffffff; --ink:#1f2328; --muted:#6b7280; --line:#e5e1d8;
-    --one:#f2a516; --one-d:#c9850a;
-    --ten:#2f7de1; --ten-d:#1d5fb3;
-    --a:#f2a516; --a-d:#c9850a;
-    --b:#18a999; --b-d:#0f7f73;
-    --ok:#16a34a; --bad:#dc2626;
-    --cube:26px; --gap:3px; --radius:14px;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
-  body{
-    font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
-    background:var(--bg); color:var(--ink); -webkit-tap-highlight-color:transparent;
-  }
-  header{
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    padding:14px 18px; max-width:1040px; margin:0 auto;
-  }
-  .brand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px}
-  .logo{display:grid; grid-template-columns:repeat(2,12px); gap:2px}
-  .logo i{width:12px;height:12px;border-radius:3px;background:var(--one)}
-  .logo i:nth-child(2),.logo i:nth-child(3){background:var(--ten)}
-  nav{display:flex; gap:6px; background:#ebe7de; padding:4px; border-radius:999px}
-  nav button{
-    border:0; background:transparent; padding:9px 16px; border-radius:999px; font:inherit;
-    font-weight:700; color:var(--muted); cursor:pointer; min-height:40px;
-  }
-  nav button[aria-selected="true"]{background:var(--panel); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  main{max-width:1040px; margin:0 auto; padding:0 18px 40px}
-  section[hidden]{display:none}
-  .panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px}
-  .row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
-  .grow{flex:1}
-  .btn{
-    border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; font-weight:700;
-    padding:10px 14px; border-radius:12px; cursor:pointer; min-height:44px; min-width:44px;
-    transition:transform .06s ease, background .15s;
-  }
-  .btn:active{transform:scale(.96)}
-  .btn.one{background:var(--one); border-color:var(--one-d); color:#3b2600}
-  .btn.ten{background:var(--ten); border-color:var(--ten-d); color:#fff}
-  .btn.dark{background:var(--ink); color:#fff; border-color:var(--ink)}
-  .btn.ghost{background:transparent}
-  .btn:disabled{opacity:.4; cursor:not-allowed}
+  :root{--cube:30px}
+  .layout{display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:20px; align-items:start}
+  .side{display:flex; flex-direction:column; gap:12px; position:sticky; top:100px}
+  .numcard{background:var(--blue-tint); border-radius:var(--r-lg); padding:18px 20px; text-align:center}
+  .numcard .n{font:700 clamp(72px,10vw,112px)/1 var(--f-head); color:var(--blue-t); font-variant-numeric:tabular-nums}
+  .numcard .rd{font:700 22px var(--f-ui); margin-top:6px}
+  .numcard .rd small{display:block; font:500 16px var(--f-body); color:var(--ink-2); margin-top:2px}
+  .place{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px}
+  .place div{background:#fff; border-radius:var(--r-sm); padding:8px 4px}
+  .place b{display:block; font:700 30px var(--f-head)}
+  .place span{font-size:14px; color:var(--ink-2)}
+  .place .t b{color:var(--navy)} .place .o b{color:var(--blue)}
 
-  /* 숫자 표시 */
-  .big{font-size:clamp(56px,12vw,104px); font-weight:900; line-height:1; letter-spacing:-2px; font-variant-numeric:tabular-nums}
-  .read{font-size:18px; color:var(--muted); margin-top:6px}
-  .read b{color:var(--ink)}
-  .eq{font-size:17px; margin-top:8px; font-variant-numeric:tabular-nums}
-  .eq .t{color:var(--ten); font-weight:800}
-  .eq .o{color:var(--one-d); font-weight:800}
-
-  /* 블록 무대 */
   .stage{
-    margin-top:16px; min-height:calc(var(--cube)*10 + var(--gap)*9 + 40px);
-    background:
-      linear-gradient(#fff0 calc(100% - 1px), var(--line) 0) 0 0/100% calc(var(--cube) + var(--gap)),
-      #fbfaf7;
-    border:1px dashed var(--line); border-radius:12px; padding:16px;
-    display:flex; align-items:flex-end; gap:18px; overflow-x:auto;
+    position:relative; margin-top:16px; min-height:calc(var(--cube)*10 + 96px);
+    background:var(--sunk); border-radius:var(--r-lg); padding:40px 20px 52px;
+    display:flex; align-items:flex-end; gap:16px; overflow-x:auto;
   }
-  .group{display:flex; align-items:flex-end; gap:8px}
-  .group + .group{padding-left:18px; border-left:2px dotted var(--line)}
-  .col{display:flex; flex-direction:column-reverse; gap:var(--gap)}
-  .rod{padding:2px; border-radius:6px; background:rgba(47,125,225,.12)}
-  .cube{
-    width:var(--cube); height:var(--cube); border-radius:5px;
-    background:var(--c,var(--one));
-    box-shadow:inset 0 -4px 0 var(--cd,var(--one-d)), inset 0 2px 0 rgba(255,255,255,.45);
-    animation:pop .22s ease-out both;
-  }
-  .cube.ten{--c:var(--ten); --cd:var(--ten-d)}
-  .cube.a{--c:var(--a); --cd:var(--a-d)}
-  .cube.b{--c:var(--b); --cd:var(--b-d)}
-  .cube.gone{
-    background:transparent; box-shadow:none; border:2px dashed #c4c0b6; position:relative; animation:none;
-  }
-  .cube.gone::after{
-    content:""; position:absolute; inset:3px;
-    background:linear-gradient(45deg,transparent 45%,#c4c0b6 45% 55%,transparent 55%);
-  }
-  .rod.gone{background:transparent; outline:2px dashed #c4c0b6; outline-offset:-1px}
-  @keyframes pop{from{transform:scale(.4); opacity:0} to{transform:scale(1); opacity:1}}
-  .label{font-size:13px; color:var(--muted); text-align:center; margin-top:6px; font-weight:700}
-  .empty{color:var(--muted); align-self:center; margin:auto}
+  .stage::after{content:""; position:absolute; left:20px; right:20px; bottom:40px; height:3px; border-radius:2px; background:#E2D7C4}
+  .grp{display:flex; align-items:flex-end; gap:10px}
+  .grp + .grp{margin-left:10px; padding-left:22px; border-left:2px dashed #E2D7C4}
+  #cStage > div{min-width:132px; display:flex; flex-direction:column; align-items:center}
+  #cStage > div + div{margin-left:24px; padding-left:24px; border-left:2px dashed #E2D7C4}
+  .col{display:flex; flex-direction:column-reverse; gap:2px; position:relative}
+  .col .cubie{width:var(--cube); height:var(--cube)}
+  .train{padding:3px; border-radius:12px; background:rgb(36 64 168/.12)}
+  .tag{position:absolute; left:50%; transform:translateX(-50%); bottom:-36px; font:700 17px var(--f-ui); white-space:nowrap}
+  .train .tag{color:var(--navy)} .ones .tag{color:var(--blue-t)}
+  .train.gone{background:transparent; outline:2px dashed #D9CFBF; outline-offset:-1px}
+  .train.gone .tag,.ones.gone .tag{color:var(--ink-3)}
+  .glabel{text-align:center; font:700 16px var(--f-ui); color:var(--ink-2); margin-top:42px}
+  .empty{margin:auto; color:var(--ink-3); font:600 20px var(--f-head); align-self:center}
+  .hl .cubie{filter:brightness(1.15) drop-shadow(0 0 6px rgb(255 201 74/.9))}
+  .merge{animation:merge .7s var(--e-spring)}
+  @keyframes merge{0%{transform:scale(.6,1.2); opacity:.3} 100%{transform:none; opacity:1}}
 
-  .flash{animation:flash .6s ease}
-  @keyframes flash{0%{background:#fff7d6}100%{background:#fbfaf7}}
+  .pad{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px}
+  .pad .btn{min-height:var(--tap-lg); font-size:24px; flex-direction:column; gap:2px; border-radius:var(--r-lg)}
+  .pad .btn small{font:500 14px var(--f-body); opacity:.85}
+  .pad .add1{background:var(--blue); color:#fff}
+  .pad .add10{background:var(--navy); color:#fff}
 
-  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
-  @media (max-width:720px){
-    .grid2{grid-template-columns:1fr}
-    :root{--cube:20px}
-    header{flex-direction:column; align-items:flex-start}
-  }
+  .ops{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  .opbox{background:var(--sunk); border-radius:var(--r-lg); padding:14px; text-align:center}
+  .opbox .lbl{font:700 16px var(--f-ui); color:var(--ink-2)}
+  .opbox .v{font:700 56px/1.1 var(--f-head)}
+  .opbox .row{justify-content:center; gap:8px}
+  .opbox .btn{min-width:var(--tap); min-height:64px}
+  .eqline{font:700 40px var(--f-head); text-align:center; margin-top:14px}
+  .steps{list-style:none; padding:0; margin:14px 0 0; display:grid; gap:8px}
+  .steps li{background:var(--blue-tint); border-radius:var(--r-md); padding:12px 16px; font-size:18px}
+  .steps li b{font-family:var(--f-ui); font-weight:700}
 
-  .stepper{display:flex; align-items:center; gap:6px}
-  .stepper output{min-width:64px; text-align:center; font-size:34px; font-weight:900; font-variant-numeric:tabular-nums}
-  .tag{display:inline-block; padding:3px 10px; border-radius:999px; font-weight:800; font-size:13px}
-  .tag.a{background:#fdecc8; color:#7a4f00}
-  .tag.b{background:#c9f0ea; color:#0b5a51}
-  .op{display:flex; gap:6px}
-  .op .btn[aria-pressed="true"]{background:var(--ink); color:#fff; border-color:var(--ink)}
-  .steps{margin:12px 0 0; padding-left:20px; color:#374151; line-height:1.7}
+  .choices{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:16px}
+  .choices .btn{min-height:96px; font:700 40px var(--f-head); background:#fff; box-shadow:var(--sh-1),var(--press); border-radius:var(--r-lg)}
+  .choices .btn.right{background:var(--ok); color:#fff}
+  .choices .btn.faded{opacity:.25; pointer-events:none}
+  .goal{display:none; align-items:center; gap:10px; background:var(--sun-tint); border-radius:var(--r-md); padding:10px 16px; font:700 20px var(--f-ui)}
+  .goal.on{display:flex} .goal.done{background:var(--ok-tint); color:var(--ok-t)}
+  .goal .ico{color:#E6A700}
+  .lock{display:inline-flex; align-items:center; gap:4px; color:var(--ink-3); font-size:14px}
+  .lock .ico{width:16px; height:16px}
 
-  .choices{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px}
-  @media (max-width:520px){.choices{grid-template-columns:repeat(2,1fr)}}
-  .choices .btn{font-size:28px; font-weight:900; min-height:70px}
-  .choices .btn.right{background:var(--ok); border-color:var(--ok); color:#fff}
-  .choices .btn.wrong{background:var(--bad); border-color:var(--bad); color:#fff}
-  .score{display:flex; gap:16px; font-weight:800}
-  .score span{color:var(--muted); font-weight:600}
-  select{font:inherit; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:#fff; min-height:44px}
-  .msg{min-height:28px; font-weight:800; font-size:18px; margin-top:10px}
-  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)}
-  .target{display:none; padding:8px 12px; border-radius:10px; background:#eef4fd; color:var(--ten-d); font-weight:800}
-  .target.on{display:inline-block}
-  .target.done{background:#e3f6e9; color:var(--ok)}
-  footer{max-width:1040px; margin:0 auto; padding:0 18px 30px; color:var(--muted); font-size:13px}
-  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+  @media (max-width:900px){ .layout{grid-template-columns:1fr} .side{position:static; flex-direction:row; flex-wrap:wrap} .numcard{flex:1; min-width:240px} }
+  @media (max-width:640px){ :root{--cube:22px} .pad{grid-template-columns:1fr 1fr} .choices{grid-template-columns:1fr 1fr} .ops{grid-template-columns:1fr} }
 </style>
 </head>
-<body>
-<header>
-  <a class="brand" href="./" style="color:inherit;text-decoration:none" title="처음 화면"><span class="logo"><i></i><i></i><i></i><i></i></span>nblocks <span style="font-weight:600;color:var(--muted)">숫자 블록</span></a>
-  <nav role="tablist" aria-label="모드">
-    <button role="tab" aria-selected="true" data-tab="build">만들기</button>
-    <button role="tab" aria-selected="false" data-tab="calc">더하기·빼기</button>
-    <button role="tab" aria-selected="false" data-tab="quiz">퀴즈</button>
-  </nav>
-</header>
-
+<body class="numbers">
 <main>
+  <div class="seg" role="tablist" aria-label="숫자 놀이">
+    <button role="tab" aria-selected="true" data-tab="build"></button>
+    <button role="tab" aria-selected="false" data-tab="calc"></button>
+    <button role="tab" aria-selected="false" data-tab="quiz"></button>
+  </div>
+
   <!-- 만들기 -->
-  <section id="build" class="panel" role="tabpanel">
-    <div class="row">
-      <div class="grow">
-        <div class="big" id="bNum" aria-live="polite">0</div>
-        <div class="read" id="bRead"></div>
-        <div class="eq" id="bEq"></div>
-      </div>
-      <div class="row" style="flex-direction:column;align-items:flex-end">
-        <span class="target" id="bTarget"></span>
-        <div class="row">
-          <button class="btn" id="bSpeak" title="읽어주기">🔊 읽기</button>
-          <button class="btn ghost" id="bChallenge">🎯 문제 내기</button>
+  <section id="build">
+    <div class="layout">
+      <div class="panel">
+        <div id="bBuddy"></div>
+        <div class="stage" id="bStage" aria-label="블록 무대"></div>
+        <div class="pad">
+          <button class="btn add1" data-d="1"><span>+1</span><small>큐비 오기</small></button>
+          <button class="btn" data-d="-1"><span>−1</span><small>큐비 가기</small></button>
+          <button class="btn add10" data-d="10"><span>+10</span><small>기차 오기</small></button>
+          <button class="btn" data-d="-10"><span>−10</span><small>기차 가기</small></button>
         </div>
       </div>
+      <aside class="side">
+        <div class="numcard">
+          <div class="n" id="bNum" aria-live="polite">0</div>
+          <div class="rd" id="bRead"></div>
+          <div class="place"><div class="t"><b id="bT">0</b><span>기차(10)</span></div><div class="o"><b id="bO">0</b><span>큐비(1)</span></div></div>
+        </div>
+        <div class="goal" id="bGoal"></div>
+        <button class="btn big reward" id="bChallenge"></button>
+        <button class="btn quiet" id="bReset"></button>
+      </aside>
     </div>
-    <div class="stage" id="bStage"></div>
-    <div class="row" style="margin-top:14px">
-      <button class="btn one" data-d="1">+1</button>
-      <button class="btn" data-d="-1">−1</button>
-      <button class="btn ten" data-d="10">+10</button>
-      <button class="btn" data-d="-10">−10</button>
-      <span class="grow"></span>
-      <button class="btn ghost" id="bReset">처음부터</button>
-    </div>
-    <p class="read" style="font-size:14px">일 블록(<span style="color:var(--one-d);font-weight:800">노랑</span>)이 10개 모이면 십 막대(<span style="color:var(--ten);font-weight:800">파랑</span>) 1개로 묶입니다. 키보드: ↑/↓ = ±1, →/← = ±10</p>
   </section>
 
   <!-- 더하기·빼기 -->
-  <section id="calc" class="panel" role="tabpanel" hidden>
-    <div class="grid2">
-      <div>
-        <span class="tag a">첫 번째 수</span>
-        <div class="stepper" style="margin-top:6px">
-          <button class="btn" data-s="a" data-d="-10">−10</button>
-          <button class="btn" data-s="a" data-d="-1">−1</button>
-          <output id="cA">23</output>
-          <button class="btn" data-s="a" data-d="1">+1</button>
-          <button class="btn" data-s="a" data-d="10">+10</button>
+  <section id="calc" hidden>
+    <div class="panel">
+      <div id="cBuddy"></div>
+      <div class="ops" style="margin-top:16px">
+        <div class="opbox">
+          <div class="lbl">첫 번째 무리</div><div class="v" id="cA" style="color:var(--blue-t)">7</div>
+          <div class="row"><button class="btn" data-s="a" data-d="-1" aria-label="첫 번째 수 1 빼기"></button><button class="btn" data-s="a" data-d="1" aria-label="첫 번째 수 1 더하기"></button><button class="btn" data-s="a" data-d="10" aria-label="첫 번째 수 10 더하기">+10</button></div>
+        </div>
+        <div class="opbox">
+          <div class="lbl">두 번째 무리</div><div class="v" id="cB" style="color:var(--coral-t)">5</div>
+          <div class="row"><button class="btn" data-s="b" data-d="-1" aria-label="두 번째 수 1 빼기"></button><button class="btn" data-s="b" data-d="1" aria-label="두 번째 수 1 더하기"></button><button class="btn" data-s="b" data-d="10" aria-label="두 번째 수 10 더하기">+10</button></div>
         </div>
       </div>
-      <div>
-        <span class="tag b">두 번째 수</span>
-        <div class="stepper" style="margin-top:6px">
-          <button class="btn" data-s="b" data-d="-10">−10</button>
-          <button class="btn" data-s="b" data-d="-1">−1</button>
-          <output id="cB">19</output>
-          <button class="btn" data-s="b" data-d="1">+1</button>
-          <button class="btn" data-s="b" data-d="10">+10</button>
-        </div>
+      <div class="row" style="margin-top:16px; justify-content:center">
+        <div class="seg" style="margin:0"><button id="opAdd" aria-pressed="true">더하기 +</button><button id="opSub" aria-pressed="false">빼기 −</button></div>
+        <button class="btn big primary" id="cGo"></button>
       </div>
+      <div class="stage" id="cStage"></div>
+      <div class="eqline" id="cEq"></div>
+      <ol class="steps" id="cSteps"></ol>
     </div>
-    <div class="row" style="margin-top:14px">
-      <div class="op" role="group" aria-label="연산">
-        <button class="btn" id="opAdd" aria-pressed="true">＋ 더하기</button>
-        <button class="btn" id="opSub" aria-pressed="false">− 빼기</button>
-      </div>
-      <span class="grow"></span>
-      <button class="btn dark" id="cGo">계산하기 ▶</button>
-    </div>
-    <div class="stage" id="cStage"></div>
-    <div class="eq" id="cEq" style="font-size:22px;font-weight:800"></div>
-    <ol class="steps" id="cSteps"></ol>
   </section>
 
-  <!-- 퀴즈 -->
-  <section id="quiz" class="panel" role="tabpanel" hidden>
-    <div class="row">
-      <label>범위
-        <select id="qRange">
-          <option value="10">1 ~ 10</option>
-          <option value="20" selected>1 ~ 20</option>
-          <option value="50">1 ~ 50</option>
-          <option value="100">1 ~ 100</option>
-        </select>
-      </label>
-      <span class="grow"></span>
-      <div class="score">
-        <div><span>점수</span> <b id="qScore">0</b></div>
-        <div><span>연속</span> <b id="qStreak">0</b></div>
-        <div><span>최고 연속</span> <b id="qBest">0</b></div>
+  <!-- 세기 놀이 -->
+  <section id="quiz" hidden>
+    <div class="panel">
+      <div class="row">
+        <div id="qBuddy" class="grow"></div>
+        <div class="dots" id="qDots" aria-label="진행"></div>
       </div>
+      <div class="row" style="margin-top:8px">
+        <div class="seg" style="margin:0" id="qRange">
+          <button data-max="10" aria-pressed="false">1~10</button>
+          <button data-max="20" aria-pressed="true">1~20</button>
+          <button data-max="50" aria-pressed="false" data-lock>1~50</button>
+          <button data-max="100" aria-pressed="false" data-lock>1~100</button>
+        </div>
+      </div>
+      <div class="stage" id="qStage"></div>
+      <div class="choices" id="qChoices"></div>
     </div>
-    <p style="font-size:20px;font-weight:800;margin:16px 0 0">블록은 모두 몇 개일까요?</p>
-    <div class="stage" id="qStage"></div>
-    <div class="choices" id="qChoices"></div>
-    <div class="msg" id="qMsg" aria-live="polite"></div>
-    <div class="row"><span class="grow"></span><button class="btn dark" id="qNext">다음 문제 ▶</button></div>
   </section>
 </main>
 
-<footer>
-  nblocks · 블록으로 배우는 수와 자릿값 · 모든 기능은 브라우저 안에서만 동작합니다(서버 전송 없음).
-</footer>
-
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
 <script>
 (() => {
   'use strict';
+  NB.mount('numbers');
+  const $ = id => document.getElementById(id);
+  const I = NB.icon;
+  const MAX = () => NB.isPremium() ? 100 : NB.FREE_MAX_NUM;
+  const A = { color: NB.C.blue, shade: NB.C.blueD }, B = { color: NB.C.coral, shade: NB.C.coralD };
 
-  /* ---------- 공통: 한국어 수 읽기 ---------- */
-  const SINO = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
-  const NAT_ONE = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
-  const NAT_TEN = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
+  // 아이콘 붙이기
+  const tabsLabel = { build: ['blocks', '만들기'], calc: ['plus', '더하기·빼기'], quiz: ['target', '세기 놀이'] };
+  document.querySelectorAll('.seg [data-tab]').forEach(b => b.innerHTML = I(tabsLabel[b.dataset.tab][0]) + tabsLabel[b.dataset.tab][1]);
+  $('bChallenge').innerHTML = I('target') + '문제 내기';
+  $('bReset').innerHTML = I('again') + '처음부터';
+  $('cGo').innerHTML = I('play', 'fill') + '모아 보기';
+  document.querySelectorAll('#calc [data-d="-1"]').forEach(b => b.innerHTML = I('minus'));
+  document.querySelectorAll('#calc [data-d="1"]').forEach(b => b.innerHTML = I('plus'));
+  if (!NB.isPremium()) document.querySelectorAll('[data-lock]').forEach(b => b.insertAdjacentHTML('beforeend', ` <span class="lock">${I('lock')}</span>`));
 
-  function sino(n) {
-    if (n === 0) return '영';
-    if (n === 100) return '백';
-    const t = Math.floor(n / 10), o = n % 10;
-    return (t ? (t === 1 ? '' : SINO[t]) + '십' : '') + SINO[o];
+  /* ---------- 블록 그리기: 수와 블록을 항상 같이 ---------- */
+  function trainHTML(style, gone = false, extra = '') {
+    let h = `<div class="col train${gone ? ' gone' : ''} ${extra}">`;
+    for (let i = 0; i < 10; i++) h += NB.cubie(Object.assign({ mini: true, ghost: gone }, NB.TEN, style));
+    return h + `<span class="tag">10</span></div>`;
   }
-  function native(n) {
-    if (n === 0) return '없음';
-    if (n === 100) return '백';
-    return NAT_TEN[Math.floor(n / 10)] + NAT_ONE[n % 10];
+  function onesHTML(n, style, gone = 0, tag = true) {
+    let h = `<div class="col ones${gone === n ? ' gone' : ''}">`;
+    for (let i = 0; i < n; i++) h += NB.cubie(Object.assign({ mini: true, ghost: i >= n - gone }, NB.ONE, style));
+    return h + (tag ? `<span class="tag">${n - gone}</span>` : '') + '</div>';
   }
-
-  /* ---------- 공통: 음성(브라우저 내장 TTS) ---------- */
-  let koVoice = null;
-  function pickVoice() {
-    if (!('speechSynthesis' in window)) return;
-    const vs = speechSynthesis.getVoices();
-    koVoice = vs.find(v => v.lang && v.lang.toLowerCase().startsWith('ko')) || null;
+  function place(n, t, o, mergeLast = false) {
+    if (!n) return '<div class="empty">아무도 없어요</div>';
+    let h = '';
+    const T = Math.floor(n / 10);
+    for (let i = 0; i < T; i++) h += trainHTML(t, false, mergeLast && i === T - 1 ? 'merge' : '');
+    if (n % 10) h += onesHTML(n % 10, o);
+    return h;
   }
-  if ('speechSynthesis' in window) {
-    pickVoice();
-    speechSynthesis.onvoiceschanged = pickVoice;
-  }
-  function say(text) {
-    if (!('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR';
-    if (koVoice) u.voice = koVoice;
-    u.rate = 0.95;
-    speechSynthesis.speak(u);
-  }
-
-  /* ---------- 공통: 효과음(WebAudio) ---------- */
-  let actx = null;
-  function beep(freq = 520, dur = 0.07, type = 'sine', vol = 0.06) {
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(vol, actx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-      o.connect(g).connect(actx.destination);
-      o.start(); o.stop(actx.currentTime + dur);
-    } catch (e) { /* 오디오 미지원 환경은 무시 */ }
-  }
-  const chime = () => { beep(660, .09); setTimeout(() => beep(880, .14), 90); };
-  const buzz = () => beep(180, .18, 'square', .04);
-
-  /* ---------- 공통: 블록 그리기 ---------- */
-  function el(tag, cls, parent) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (parent) parent.appendChild(e);
-    return e;
-  }
-  function cube(cls, parent) { return el('div', 'cube ' + (cls || ''), parent); }
-
-  // 십 막대 1개(일 블록 10개 세로)
-  function rod(parent, cubeCls = 'ten', gone = false) {
-    const r = el('div', 'col rod' + (gone ? ' gone' : ''), parent);
-    for (let i = 0; i < 10; i++) cube(gone ? 'gone' : cubeCls, r);
-    return r;
-  }
-  // 일 블록 묶음(세로로 최대 10개)
-  function ones(parent, count, cubeCls = '', goneCount = 0) {
-    const c = el('div', 'col', parent);
-    for (let i = 0; i < count; i++) cube(i >= count - goneCount ? 'gone' : cubeCls, c);
-    return c;
-  }
-  // 수 n을 자릿값 블록으로
-  function placeGroup(parent, n, opt = {}) {
-    const g = el('div', 'group', parent);
-    const t = Math.floor(n / 10), o = n % 10;
-    for (let i = 0; i < t; i++) rod(g, opt.tenCls || 'ten');
-    if (o) ones(g, o, opt.oneCls || '');
-    if (!n) el('div', 'empty', g).textContent = '블록 없음';
-    return g;
-  }
-  function labeled(parent, label, fn) {
-    const w = el('div', '', parent);
-    fn(w);
-    el('div', 'label', w).textContent = label;
-    return w;
-  }
+  const group = (inner, label) => `<div><div class="grp">${inner}</div>${label ? `<div class="glabel">${label}</div>` : ''}</div>`;
 
   /* ---------- 탭 ---------- */
-  const tabs = document.querySelectorAll('nav [role=tab]');
+  const tabs = document.querySelectorAll('.seg [role=tab]');
   tabs.forEach(t => t.addEventListener('click', () => {
     tabs.forEach(x => x.setAttribute('aria-selected', x === t ? 'true' : 'false'));
-    document.querySelectorAll('[role=tabpanel]').forEach(p => p.hidden = p.id !== t.dataset.tab);
-    if (t.dataset.tab === 'quiz' && !quiz.answer) quiz.next();
+    document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== t.dataset.tab);
+    NB.sfx.tap();
+    ({ build, calc, quiz })[t.dataset.tab].enter();
   }));
 
   /* ---------- 만들기 ---------- */
   const build = {
-    n: 0, target: null,
-    $num: document.getElementById('bNum'),
-    $read: document.getElementById('bRead'),
-    $eq: document.getElementById('bEq'),
-    $stage: document.getElementById('bStage'),
-    $target: document.getElementById('bTarget'),
-
-    set(v, fromUser = true) {
+    n: 0, goal: null, bud: NB.buddy($('bBuddy')),
+    set(v) {
       const prev = this.n;
-      this.n = Math.max(0, Math.min(100, v));
-      if (fromUser) {
-        if (this.n === prev) buzz();
-        else if (Math.floor(this.n / 10) !== Math.floor(prev / 10) && Math.abs(this.n - prev) === 1) {
-          chime(); this.$stage.classList.remove('flash'); void this.$stage.offsetWidth; this.$stage.classList.add('flash');
-        } else beep(this.n > prev ? 600 : 400);
+      if (v > MAX()) {
+        if (!NB.isPremium()) { NB.kidLocked(this.bud); return; }
+        v = MAX();
       }
-      this.render();
+      v = Math.max(0, v);
+      if (v === prev) { NB.sfx.soft(); NB.shake($('bNum')); this.bud.say(v === 0 ? '이미 아무도 없어요.' : '여기까지예요!'); return; }
+      this.n = v;
+      const crossed = Math.floor(v / 10) > Math.floor(prev / 10) && v - prev === 1;
+      this.render(crossed);
+      if (crossed) {
+        NB.sfx.win(); NB.burstAt($('bStage').querySelector('.merge'), 24);
+        this.bud.say(`큐비 열 마리가 모여 기차가 됐어요! 기차 ${Math.floor(v / 10)}대, 모두 ${v}.`);
+        NB.stat('num.trains');
+      } else {
+        (v > prev ? NB.sfx.up : NB.sfx.down)();
+        this.bud.say(this.tip(v));
+      }
+      this.checkGoal();
     },
-    render() {
-      const n = this.n, t = Math.floor(n / 10), o = n % 10;
-      this.$num.textContent = n;
-      this.$read.innerHTML = `<b>${sino(n)}</b> · ${native(n)}`;
-      this.$eq.innerHTML = n === 100
-        ? `100 = <span class="t">십 막대 10개</span>`
-        : `${n} = <span class="t">십 막대 ${t}개</span> + <span class="o">일 블록 ${o}개</span>`;
-      this.$stage.innerHTML = '';
-      placeGroup(this.$stage, n);
-      if (this.target !== null) {
-        const done = n === this.target;
-        this.$target.textContent = done ? `🎉 ${this.target} 완성!` : `🎯 목표: ${this.target}`;
-        this.$target.classList.toggle('done', done);
-        if (done && !this._doneSaid) { this._doneSaid = true; chime(); say(`잘했어요! ${sino(n)}`); }
+    tip(v) {
+      if (v === 0) return '아무도 없어요. +1을 눌러 큐비를 불러 볼까요?';
+      const t = Math.floor(v / 10), o = v % 10;
+      if (v === 100) return '기차 열 대! 백이에요.';
+      if (!t) return `큐비 ${NB.native(v)}. ${10 - o}마리 더 오면 기차가 돼요.`;
+      return o ? `기차 ${t}대랑 큐비 ${o}마리, 모두 ${v}.` : `기차 ${t}대, 모두 ${v}.`;
+    },
+    render(merge = false) {
+      const n = this.n;
+      $('bNum').textContent = n;
+      $('bRead').innerHTML = `${NB.sino(n)}<small>${NB.native(n)}</small>`;
+      $('bT').textContent = Math.floor(n / 10); $('bO').textContent = n % 10;
+      $('bStage').innerHTML = place(n, {}, {}, merge);
+    },
+    checkGoal() {
+      if (this.goal === null) return;
+      const g = $('bGoal'), done = this.n === this.goal;
+      g.innerHTML = (done ? I('check') + `${this.goal} 완성!` : I('star', 'fill') + `목표 ${this.goal}`);
+      g.classList.toggle('done', done);
+      if (done && !this.goalDone) {
+        this.goalDone = true;
+        NB.confetti(80); NB.sfx.win(); NB.stat('num.goals');
+        this.bud.say(`${this.goal} 완성! ${NB.praise()}`);
+        this.goals = (this.goals || 0) + 1;
+        if (this.goals % 3 === 0) { NB.addStars(1, '목표 세 번 완성'); setTimeout(() => NB.giftSticker(.3), 1200); }
       }
     },
     challenge() {
       let t;
-      do { t = 1 + Math.floor(Math.random() * 99); } while (t === this.n);
-      this.target = t; this._doneSaid = false;
-      this.$target.classList.add('on');
-      this.render();
-      say(`${sino(t)}을 만들어 보세요`);
+      do { t = 1 + Math.floor(Math.random() * MAX()); } while (t === this.n);
+      this.goal = t; this.goalDone = false;
+      $('bGoal').classList.add('on');
+      this.checkGoal();
+      this.bud.say(`이번엔 ${t} 만들기! 기차가 몇 대 필요할까요?`);
     },
+    enter() { this.bud.say(this.n ? this.tip(this.n) : '안녕! 나는 큐비야. 나 하나가 1이야. +1을 눌러 친구들을 불러 줘!'); },
     init() {
-      document.querySelectorAll('#build [data-d]').forEach(b =>
-        b.addEventListener('click', () => this.set(this.n + Number(b.dataset.d))));
-      document.getElementById('bReset').addEventListener('click', () => {
-        this.target = null; this.$target.classList.remove('on', 'done'); this.set(0);
-      });
-      document.getElementById('bSpeak').addEventListener('click', () => say(sino(this.n)));
-      document.getElementById('bChallenge').addEventListener('click', () => this.challenge());
+      document.querySelectorAll('#build [data-d]').forEach(b => b.addEventListener('click', () => this.set(this.n + Number(b.dataset.d))));
+      $('bReset').addEventListener('click', () => { this.goal = null; $('bGoal').className = 'goal'; this.n = 0; this.render(); this.enter(); });
+      $('bChallenge').addEventListener('click', () => this.challenge());
       document.addEventListener('keydown', e => {
-        if (document.getElementById('build').hidden) return;
+        if ($('build').hidden || e.target.tagName === 'INPUT' || document.querySelector('.nb-modal,.nb-veil')) return;
         const map = { ArrowUp: 1, ArrowDown: -1, ArrowRight: 10, ArrowLeft: -10 };
         if (e.key in map) { e.preventDefault(); this.set(this.n + map[e.key]); }
       });
@@ -402,173 +282,183 @@
 
   /* ---------- 더하기·빼기 ---------- */
   const calc = {
-    a: 23, b: 19, op: '+',
-    $a: document.getElementById('cA'),
-    $b: document.getElementById('cB'),
-    $stage: document.getElementById('cStage'),
-    $eq: document.getElementById('cEq'),
-    $steps: document.getElementById('cSteps'),
-
+    a: 7, b: 5, op: '+', bud: NB.buddy($('cBuddy')),
+    lim() { return NB.isPremium() ? 50 : 10; },
     clamp() {
-      this.a = Math.max(0, Math.min(50, this.a));
-      this.b = Math.max(0, Math.min(50, this.b));
+      this.a = Math.max(0, Math.min(this.lim(), this.a));
+      this.b = Math.max(0, Math.min(this.lim(), this.b));
       if (this.op === '-' && this.b > this.a) this.b = this.a;
-      this.$a.textContent = this.a;
-      this.$b.textContent = this.b;
+      $('cA').textContent = this.a; $('cB').textContent = this.b;
     },
-    preview() {
-      this.$stage.innerHTML = '';
-      labeled(this.$stage, `첫 번째 수 ${this.a}`, w => placeGroup(w, this.a, { tenCls: 'a', oneCls: 'a' }));
-      labeled(this.$stage, `두 번째 수 ${this.b}`, w => placeGroup(w, this.b, { tenCls: 'b', oneCls: 'b' }));
-      this.$eq.textContent = `${this.a} ${this.op === '+' ? '+' : '−'} ${this.b} = ?`;
-      this.$steps.innerHTML = '';
+    preview(talk = true) {
+      $('cStage').innerHTML = group(place(this.a, A, A), `첫 번째 ${this.a}`) + group(place(this.b, B, B), `두 번째 ${this.b}`);
+      $('cEq').textContent = `${this.a} ${this.op === '+' ? '+' : '−'} ${this.b} = ?`;
+      $('cSteps').innerHTML = '';
+      if (talk) this.bud.say(this.op === '+' ? '두 무리가 모이면 모두 몇 개일까요?' : '첫 번째 무리에서 두 번째 수만큼 떠나면 몇이 남을까요?');
     },
     run() {
       const { a, b } = this;
       const at = Math.floor(a / 10), ao = a % 10, bt = Math.floor(b / 10), bo = b % 10;
-      const steps = [];
-      this.$stage.innerHTML = '';
-
+      const steps = []; let html = '';
       if (this.op === '+') {
         const r = a + b;
-        steps.push(`십 막대끼리: ${at} + ${bt} = ${at + bt}개`);
-        steps.push(`일 블록끼리: ${ao} + ${bo} = ${ao + bo}개`);
-        if (ao + bo >= 10) steps.push(`일 블록 10개를 십 막대 1개로 묶기 → 십 막대 ${at + bt + 1}개, 일 블록 ${ao + bo - 10}개`);
-        steps.push(`답: ${r} (${sino(r)})`);
-
-        labeled(this.$stage, `${a} + ${b}`, w => {
-          const g = el('div', 'group', w);
-          for (let i = 0; i < at; i++) rod(g, 'a');
-          for (let i = 0; i < bt; i++) rod(g, 'b');
-          const oc = el('div', 'col', g);
-          for (let i = 0; i < ao; i++) cube('a', oc);
-          for (let i = 0; i < bo; i++) cube('b', oc);
-        });
-        labeled(this.$stage, `묶으면 ${r}`, w => placeGroup(w, r));
-        this.$eq.textContent = `${a} + ${b} = ${r}`;
-        say(`${sino(a)} 더하기 ${sino(b)}는 ${sino(r)}`);
+        if (at + bt) steps.push(`<b>기차끼리</b> ${at} + ${bt} = ${at + bt}대`);
+        steps.push(`<b>큐비끼리</b> ${ao} + ${bo} = ${ao + bo}마리`);
+        if (ao + bo >= 10) steps.push(`<b>열 마리가 기차로!</b> 기차 ${at + bt + 1}대, 큐비 ${ao + bo - 10}마리`);
+        steps.push(`<b>답</b> ${r} <span class="muted">(${NB.sino(r)})</span>`);
+        let inner = '';
+        for (let i = 0; i < at; i++) inner += trainHTML(A);
+        for (let i = 0; i < bt; i++) inner += trainHTML(B);
+        let oc = '<div class="col ones">';
+        for (let i = 0; i < ao; i++) oc += NB.cubie(Object.assign({ mini: true }, A));
+        for (let i = 0; i < bo; i++) oc += NB.cubie(Object.assign({ mini: true }, B));
+        inner += oc + `<span class="tag">${ao + bo}</span></div>`;
+        html = group(inner, `${a} + ${b}`) + group(place(r, {}, {}, ao + bo >= 10), `모이면 ${r}`);
+        $('cEq').textContent = `${a} + ${b} = ${r}`;
+        this.bud.say(`${a} 더하기 ${b}는 ${r}.`);
       } else {
         const r = a - b;
         let t = at, o = ao, borrowed = false;
         if (o < bo) { t -= 1; o += 10; borrowed = true; }
-        if (borrowed) steps.push(`일 블록이 ${ao}개라 ${bo}개를 뺄 수 없어요 → 십 막대 1개를 풀어 일 블록 10개로 (십 ${t}개, 일 ${o}개)`);
-        steps.push(`일 블록: ${o} − ${bo} = ${o - bo}개`);
-        steps.push(`십 막대: ${t} − ${bt} = ${t - bt}개`);
-        steps.push(`답: ${r} (${sino(r)})`);
-
-        if (borrowed) labeled(this.$stage, `풀기 전 ${a}`, w => placeGroup(w, a, { tenCls: 'a', oneCls: 'a' }));
-        labeled(this.$stage, `${b}개 빼기`, w => {
-          const g = el('div', 'group', w);
-          for (let i = 0; i < t; i++) rod(g, 'a', i >= t - bt);
-          // 일 블록은 한 줄 최대 10개
-          let left = o, gone = bo;
-          while (left > 0) {
-            const take = Math.min(10, left);
-            const goneHere = Math.max(0, Math.min(take, gone - (left - take)));
-            ones(g, take, 'a', goneHere);
-            left -= take;
-          }
-          if (!t && !o) el('div', 'empty', g).textContent = '블록 없음';
-        });
-        labeled(this.$stage, `남은 수 ${r}`, w => placeGroup(w, r));
-        this.$eq.textContent = `${a} − ${b} = ${r}`;
-        say(`${sino(a)} 빼기 ${sino(b)}는 ${sino(r)}`);
+        if (borrowed) steps.push(`<b>기차 풀기</b> 큐비가 ${ao}마리뿐이라 기차 1대가 큐비 열 마리로 풀려요`);
+        steps.push(`<b>큐비</b> ${o} − ${bo} = ${o - bo}마리`);
+        if (t || bt) steps.push(`<b>기차</b> ${t} − ${bt} = ${t - bt}대`);
+        steps.push(`<b>답</b> ${r} <span class="muted">(${NB.sino(r)})</span>`);
+        if (borrowed) html += group(place(a, A, A), `풀기 전 ${a}`);
+        let inner = '';
+        for (let i = 0; i < t; i++) inner += trainHTML(A, i >= t - bt);
+        let left = o;
+        while (left > 0) {
+          const take = Math.min(10, left);
+          const g = Math.max(0, Math.min(take, bo - (left - take)));
+          inner += onesHTML(take, A, g);
+          left -= take;
+        }
+        if (!t && !o) inner = '<div class="empty">아무도 없어요</div>';
+        html += group(inner, `${b} 떠나기`) + group(place(r), `남은 수 ${r}`);
+        $('cEq').textContent = `${a} − ${b} = ${r}`;
+        this.bud.say(`${a} 빼기 ${b}는 ${r}.`);
       }
-      this.$steps.innerHTML = steps.map(s => `<li>${s}</li>`).join('');
-      chime();
+      $('cStage').innerHTML = html;
+      $('cSteps').innerHTML = steps.map(s => `<li>${s}</li>`).join('');
+      NB.sfx.chime(); NB.stat('num.calc');
     },
     setOp(op) {
       this.op = op;
-      document.getElementById('opAdd').setAttribute('aria-pressed', op === '+');
-      document.getElementById('opSub').setAttribute('aria-pressed', op === '-');
-      this.clamp(); this.preview();
+      $('opAdd').setAttribute('aria-pressed', op === '+');
+      $('opSub').setAttribute('aria-pressed', op === '-');
+      this.clamp(); this.preview(); NB.sfx.tap();
     },
+    enter() { this.preview(); },
     init() {
       document.querySelectorAll('#calc [data-s]').forEach(btn => btn.addEventListener('click', () => {
-        this[btn.dataset.s] += Number(btn.dataset.d);
-        this.clamp(); this.preview(); beep();
+        const next = this[btn.dataset.s] + Number(btn.dataset.d);
+        if (next > this.lim() && !NB.isPremium()) { NB.kidLocked(this.bud); return; }
+        this[btn.dataset.s] = next;
+        this.clamp(); this.preview(false); NB.sfx.tap();
       }));
-      document.getElementById('opAdd').addEventListener('click', () => this.setOp('+'));
-      document.getElementById('opSub').addEventListener('click', () => this.setOp('-'));
-      document.getElementById('cGo').addEventListener('click', () => this.run());
-      this.clamp(); this.preview();
+      $('opAdd').addEventListener('click', () => this.setOp('+'));
+      $('opSub').addEventListener('click', () => this.setOp('-'));
+      $('cGo').addEventListener('click', () => this.run());
+      this.clamp(); this.preview(false);
     }
   };
 
-  /* ---------- 퀴즈 ---------- */
-  const BEST_KEY = 'nblocks.quiz.best';
+  /* ---------- 세기 놀이: 5문제 한 판, 틀리면 단계적으로 도움 ---------- */
   const quiz = {
-    answer: 0, locked: false, score: 0, streak: 0,
-    best: Number(localStorage.getItem(BEST_KEY) || 0),
-    $stage: document.getElementById('qStage'),
-    $choices: document.getElementById('qChoices'),
-    $msg: document.getElementById('qMsg'),
-    $range: document.getElementById('qRange'),
-
-    makeChoices(n, max) {
+    answer: 0, max: 20, miss: 0, locked: false, bud: NB.buddy($('qBuddy')), dots: NB.dots($('qDots')),
+    choices(n, max) {
       const set = new Set([n]);
-      const cand = [n + 1, n - 1, n + 10, n - 10, n + 2, n - 2];
       const t = Math.floor(n / 10), o = n % 10;
-      if (t && o && t !== o) cand.unshift(o * 10 + t);   // 자릿수 뒤바꾸기 오답
-      cand.sort(() => Math.random() - 0.5);
-      for (const c of cand) {
-        if (set.size >= 4) break;
-        if (c >= 1 && c <= max) set.add(c);
-      }
+      const cand = [n + 1, n - 1, n + 10, n - 10, n + 2, n - 2];
+      if (t && o && t !== o) cand.unshift(o * 10 + t);
+      cand.sort(() => Math.random() - .5);
+      for (const c of cand) { if (set.size >= 4) break; if (c >= 1 && c <= max) set.add(c); }
       while (set.size < 4) set.add(1 + Math.floor(Math.random() * max));
-      return [...set].sort(() => Math.random() - 0.5);
+      return [...set].sort((x, y) => x - y);   // 작은 수부터 순서대로
     },
     next() {
-      const max = Number(this.$range.value);
       let n;
-      do { n = 1 + Math.floor(Math.random() * max); } while (n === this.answer && max > 1);
-      this.answer = n; this.locked = false;
-      this.$msg.textContent = ''; this.$msg.className = 'msg';
-      this.$stage.innerHTML = '';
-      placeGroup(this.$stage, n);
-      this.$choices.innerHTML = '';
-      for (const c of this.makeChoices(n, max)) {
-        const b = el('button', 'btn', this.$choices);
-        b.textContent = c;
+      do { n = 1 + Math.floor(Math.random() * this.max); } while (n === this.answer && this.max > 1);
+      this.answer = n; this.miss = 0; this.locked = false;
+      $('qStage').innerHTML = place(n).replace(/<span class="tag">[^<]*<\/span>/g, '');   // 문제에서는 숫자 표시 숨김
+      $('qChoices').innerHTML = '';
+      for (const c of this.choices(n, this.max)) {
+        const b = document.createElement('button');
+        b.className = 'btn'; b.textContent = c; b.dataset.v = c;
         b.addEventListener('click', () => this.pick(b, c));
+        $('qChoices').appendChild(b);
       }
+      this.bud.say(n >= 10 ? '모두 몇 개일까요? 기차 한 대는 십이에요.' : '큐비는 모두 몇 마리일까요?');
     },
     pick(btn, v) {
       if (this.locked) return;
-      if (v === this.answer) {
-        this.locked = true;
-        btn.classList.add('right');
-        this.score += 1; this.streak += 1;
-        if (this.streak > this.best) { this.best = this.streak; localStorage.setItem(BEST_KEY, this.best); }
-        const t = Math.floor(v / 10), o = v % 10;
-        this.$msg.textContent = `정답! 십 막대 ${t}개와 일 블록 ${o}개 → ${v}`;
-        this.$msg.className = 'msg ok';
-        chime(); say(`정답! ${sino(v)}`);
-        setTimeout(() => { if (this.locked) this.next(); }, 1600);
+      if (v === this.answer) return this.correct(btn);
+      this.miss++; NB.stat('num.quiz.miss');
+      NB.sfx.soft(); NB.shake(btn);
+      if (this.miss === 1) {
+        this.bud.say(this.answer >= 10 ? '기차부터 세어 볼까요? 십, 이십… 그다음 큐비를 하나씩!' : '손가락으로 하나씩 짚으며 세어 볼까요?');
+        NB.pulse($('qStage'));
+      } else if (this.miss === 2) {
+        btn.classList.add('faded');
+        const wrong = [...$('qChoices').children].filter(b => Number(b.dataset.v) !== this.answer && !b.classList.contains('faded'));
+        if (wrong[0]) wrong[0].classList.add('faded');
+        this.bud.say('두 개 중에 골라 봐요!');
       } else {
-        btn.classList.add('wrong'); btn.disabled = true;
-        this.streak = 0;
-        this.$msg.textContent = '다시 세어 볼까요? 파란 막대는 10, 노란 블록은 1이에요.';
-        this.$msg.className = 'msg bad';
-        buzz();
+        this.demo();
       }
-      this.renderScore();
     },
-    renderScore() {
-      document.getElementById('qScore').textContent = this.score;
-      document.getElementById('qStreak').textContent = this.streak;
-      document.getElementById('qBest').textContent = this.best;
+    async demo() {   // 같이 세기 시연 후 정답 표시
+      this.locked = true;
+      const cols = [...$('qStage').querySelectorAll('.col')];
+      let acc = 0;
+      this.bud.say('같이 세어 봐요!', false);
+      for (const c of cols) {
+        c.classList.add('hl');
+        acc += c.classList.contains('train') ? 10 : c.children.length;
+        NB.say(NB.sino(acc)); NB.sfx.tap();
+        await new Promise(r => setTimeout(r, 900));
+      }
+      const btn = $('qChoices').querySelector(`[data-v="${this.answer}"]`);
+      btn.classList.add('right');
+      this.bud.say(`모두 ${this.answer}! 같이 세니까 찾았네요.`);
+      setTimeout(() => this.advance(), 1800);
     },
+    correct(btn) {
+      this.locked = true;
+      btn.classList.add('right'); NB.hop(btn); NB.burstAt(btn, 12);
+      NB.sfx.chime(); NB.stat('num.quiz.ok');
+      const t = Math.floor(this.answer / 10), o = this.answer % 10;
+      const how = t ? `기차 ${t}대${o ? `와 큐비 ${o}마리` : ''}, 모두 ${this.answer}!` : `${this.answer}!`;
+      this.bud.say(`${how} ${this.miss ? '다시 해 봐서 찾았네!' : NB.praise()}`);
+      $('qStage').querySelectorAll('.col').forEach(c => c.classList.add('hl'));
+      setTimeout(() => this.advance(), 1900);
+    },
+    advance() {
+      if (this.dots.tick()) {
+        NB.addStars(2, '한 판 완성'); NB.confetti(120); NB.sfx.win();
+        this.bud.say('다섯 문제를 끝까지 해냈어요!');
+        setTimeout(() => { if (!NB.giftSticker(.4)) { /* 선물이 없으면 바로 다음 판 */ } this.dots.reset(); this.next(); }, 1600);
+      } else this.next();
+    },
+    enter() { if (!this.answer) this.next(); },
     init() {
-      document.getElementById('qNext').addEventListener('click', () => this.next());
-      this.$range.addEventListener('change', () => this.next());
-      this.renderScore();
+      $('qRange').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        const m = Number(b.dataset.max);
+        if (m > 20 && !NB.isPremium()) { NB.kidLocked(this.bud); return; }
+        this.max = m;
+        $('qRange').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+        this.dots.reset(); this.next(); NB.sfx.tap();
+      }));
+      if (NB.state.age === 'young') {
+        this.max = 10;
+        $('qRange').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.max === '10'));
+      }
     }
   };
 
-  build.init();
-  calc.init();
-  quiz.init();
+  build.init(); calc.init(); quiz.init();
+  NB.ready(() => build.enter());
 })();
 </script>
 </body>

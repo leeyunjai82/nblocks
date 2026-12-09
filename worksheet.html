@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>학습지 · nblocks</title>
+<meta name="description" content="큐비와 글자콩 학습지를 만들어 인쇄해요">
+<meta name="theme-color" content="#FBF6EE">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/core.css">
+<style>
+  .wrap{display:none} .wrap.on{display:block}
+  .ctl{display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end}
+  .ctl label{display:flex; flex-direction:column; gap:6px; font:700 15px var(--f-ui); color:var(--ink-2)}
+  .ctl .chk{flex-direction:row; align-items:center; gap:8px; min-height:52px; font:500 17px var(--f-body); color:var(--ink)}
+  .ctl .chk input{width:22px; height:22px}
+  .lockn{font:500 14px var(--f-body); color:var(--ink-3)}
+  .sheets{display:flex; flex-direction:column; align-items:center; gap:24px; margin-top:22px}
+  .sheet{width:210mm; min-height:297mm; background:#fff; padding:14mm 14mm 12mm; position:relative; box-shadow:var(--sh-2); border-radius:6px; overflow:hidden; color:var(--ink); font-family:var(--f-body)}
+  .sheet header{display:flex; align-items:center; gap:10px; border-bottom:2px solid var(--ink); padding-bottom:8px}
+  .sheet header h1{font-size:24px; margin:0; flex:1}
+  .sheet .who{display:flex; gap:18px; font-size:14px; margin:10px 0 14px; color:var(--ink-2)}
+  .sheet .who span{border-bottom:1px solid var(--ink-3); min-width:110px; display:inline-block}
+  .probs{display:grid; grid-template-columns:1fr 1fr; gap:6mm}
+  .prob{border:1.5px solid var(--line); border-radius:14px; padding:4mm; display:flex; align-items:center; gap:4mm; min-height:44mm; break-inside:avoid}
+  .prob .no{font:700 16px var(--f-head); color:var(--ink-3); align-self:flex-start}
+  .prob .fig{flex:1; display:flex; align-items:flex-end; gap:3px; flex-wrap:wrap}
+  .prob .col{display:flex; flex-direction:column-reverse; gap:1px}
+  .prob .train{padding:1px; border-radius:5px; background:rgb(36 64 168/.1)}
+  .box{width:20mm; height:16mm; border:2px solid var(--ink); border-radius:10px; display:flex; align-items:center; justify-content:center; font:700 24px var(--f-head); color:var(--err-t); flex:none}
+  .eqn{font:700 26px var(--f-head); display:flex; align-items:center; gap:3mm; flex-wrap:wrap}
+  .word{display:flex; gap:2mm; font:700 34px var(--f-letter); align-items:flex-end}
+  .word .gap{width:14mm; height:16mm; border-bottom:3px solid var(--ink); display:flex; align-items:flex-end; justify-content:center; color:var(--err-t)}
+  .emoji{font-size:46px}
+  .trace{grid-column:1/-1; flex-direction:column; align-items:stretch; min-height:auto}
+  .trace svg{width:100%; height:24mm}
+  .mark{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none}
+  .mark span{transform:rotate(-28deg); font:700 56px var(--f-head); color:rgb(59 102 245/.08); white-space:nowrap}
+  .foot{position:absolute; bottom:6mm; left:14mm; right:14mm; font-size:11px; color:var(--ink-3); display:flex; justify-content:space-between}
+  @media print{
+    @page{size:A4; margin:0}
+    main{padding:0; max-width:none}
+    .panel{display:none}
+    .sheets{margin:0; gap:0}
+    .sheet{box-shadow:none; border-radius:0; page-break-after:always; transform:none !important; margin:0 !important}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="wrap" id="wrap">
+    <section class="panel no-print">
+      <div class="ctl">
+        <label>종류
+          <select id="type">
+            <option value="count">블록 세기</option>
+            <option value="add">덧셈 (블록 그림)</option>
+            <option value="missing">빠진 글자 (영어 단어)</option>
+            <option value="trace">알파벳 따라 쓰기</option>
+          </select>
+        </label>
+        <label>범위
+          <select id="range"><option value="10">1 ~ 10</option><option value="20" selected>1 ~ 20</option><option value="50">1 ~ 50</option><option value="99">1 ~ 99</option></select>
+        </label>
+        <label>문제 수
+          <select id="count"><option>6</option><option selected>8</option><option>10</option></select>
+        </label>
+        <label class="chk"><input type="checkbox" id="key"> 정답지 함께</label>
+        <span class="grow"></span>
+        <button class="btn" id="regen"></button>
+        <button class="btn primary" id="print"></button>
+      </div>
+      <p class="note muted" id="note" style="margin:12px 0 0;font-size:15px"></p>
+    </section>
+    <div class="sheets" id="sheets"></div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(() => {
+  'use strict';
+  NB.mount('parents');
+  const $ = id => document.getElementById(id);
+  const I = NB.icon;
+  $('regen').innerHTML = I('shuffle') + '새 문제';
+  $('print').innerHTML = I('print') + '인쇄 · PDF 저장';
+  const WORDS = { cat: '🐱', dog: '🐶', pig: '🐷', sun: '☀️', hat: '🎩', bus: '🚌', bed: '🛏️', cup: '☕', box: '📦', egg: '🥚',
+    fox: '🦊', hen: '🐔', ant: '🐜', bee: '🐝', map: '🗺️', fish: '🐟', frog: '🐸', duck: '🦆', bear: '🐻', star: '⭐',
+    moon: '🌙', tree: '🌳', cake: '🎂', ball: '⚽', kite: '🪁', book: '📖', milk: '🥛', ship: '🚢', sock: '🧦', crab: '🦀' };
+  const TITLES = { count: '큐비는 모두 몇 개일까요?', add: '두 무리를 모으면 몇 개일까요?', missing: '빈칸에 알맞은 글자를 쓰세요', trace: '알파벳을 따라 써 보세요' };
+  const FREE = { type: ['count'], range: 20 };
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  let probs = [];
+
+  // 무료로 쓸 수 없는 선택지 표시
+  if (!NB.isPremium()) {
+    [...$('type').options].forEach(o => { if (!FREE.type.includes(o.value)) o.textContent += ' · 프리미엄'; });
+    [...$('range').options].forEach(o => { if (Number(o.value) > FREE.range) o.textContent += ' · 프리미엄'; });
+  }
+
+  function figure(n, size = 15, o = {}) {
+    let h = '';
+    for (let i = 0; i < Math.floor(n / 10); i++) { h += '<div class="col train">'; for (let j = 0; j < 10; j++) h += NB.cubie(Object.assign({ size, mini: true }, NB.TEN)); h += '</div>'; }
+    if (n % 10) { h += '<div class="col">'; for (let j = 0; j < n % 10; j++) h += NB.cubie(Object.assign({ size, mini: true }, NB.ONE, o)); h += '</div>'; }
+    return h;
+  }
+
+  function generate() {
+    const type = $('type').value, max = Number($('range').value), n = Number($('count').value);
+    probs = []; const used = new Set();
+    for (let i = 0; i < n; i++) {
+      if (type === 'count') { let v, k = 0; do { v = rnd(1, max); } while (used.has(v) && k++ < 30); used.add(v); probs.push({ v, ans: v }); }
+      else if (type === 'add') { const h = Math.max(2, Math.floor(max / 2)); const a = rnd(1, h), b = rnd(1, h); probs.push({ a, b, ans: a + b }); }
+      else if (type === 'missing') { const ws = Object.keys(WORDS).filter(w => !used.has(w)); const w = ws[rnd(0, ws.length - 1)]; used.add(w); const g = rnd(0, w.length - 1); probs.push({ w, gap: g, ans: w[g] }); }
+    }
+    if (type === 'trace') probs = 'abcdefghijklmnopqrstuvwxyz'.split('').sort(() => Math.random() - .5).slice(0, n).map(ch => ({ ch }));
+    render();
+  }
+
+  function probHTML(p, i, type, key) {
+    const no = `<div class="no">${i + 1}</div>`;
+    if (type === 'count') return `<div class="prob">${no}<div class="fig">${figure(p.v)}</div><div class="box">${key ? p.ans : ''}</div></div>`;
+    if (type === 'add') return `<div class="prob">${no}<div style="flex:1">
+        <div class="fig" style="gap:8px"><div style="display:flex;gap:2px;align-items:flex-end">${figure(p.a, 13)}</div>
+        <b style="font-size:22px">+</b><div style="display:flex;gap:2px;align-items:flex-end">${figure(p.b, 13, { color: NB.C.coral, shade: NB.C.coralD })}</div></div>
+        <div class="eqn" style="margin-top:3mm">${p.a} + ${p.b} = <div class="box">${key ? p.ans : ''}</div></div></div></div>`;
+    if (type === 'missing') return `<div class="prob">${no}<span class="emoji">${WORDS[p.w]}</span><div class="word">${[...p.w].map((c, j) =>
+        j === p.gap ? `<span class="gap">${key ? c : ''}</span>` : `<span>${c}</span>`).join('')}</div></div>`;
+    const U = p.ch.toUpperCase(), l = p.ch;
+    const font = 'font-family="Andika, Fredoka, Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="72"';
+    let svg = `<svg viewBox="0 0 700 90" preserveAspectRatio="xMinYMid meet">
+      <line x1="0" y1="18" x2="700" y2="18" stroke="#EAE1D2"/><line x1="0" y1="44" x2="700" y2="44" stroke="#EAE1D2" stroke-dasharray="4 4"/><line x1="0" y1="70" x2="700" y2="70" stroke="#8C93A8"/>
+      <text x="6" y="70" ${font} fill="#1E2A47">${U}${l}</text>`;
+    for (let k = 0; k < 4; k++) svg += `<text x="${150 + k * 135}" y="70" ${font} fill="none" stroke="#A6AEC2" stroke-width="1.6" stroke-dasharray="5 4">${U}${l}</text>`;
+    return `<div class="prob trace">${no}${svg}</div>`;
+  }
+
+  function sheet(type, key) {
+    return `<div class="sheet">
+      <header>${NB.cubie({ size: 40, acc: 'crown', delay: 0, shadow: false })}<h1>${key ? '정답 · ' : ''}${TITLES[type]}</h1>${NB.bean('Aa', { size: 34, delay: 0 })}</header>
+      <div class="who">이름 <span></span> 날짜 <span></span> 맞은 개수 <span style="min-width:60px"></span></div>
+      <div class="probs">${probs.map((p, i) => probHTML(p, i, type, key)).join('')}</div>
+      ${NB.isPremium() ? '' : '<div class="mark"><span>nblocks 무료 샘플</span></div>'}
+      <div class="foot"><span>nblocks 학습지</span><span>${new Date().toLocaleDateString('ko-KR')}</span></div></div>`;
+  }
+
+  function render() {
+    const type = $('type').value;
+    let html = sheet(type, false);
+    if ($('key').checked && type !== 'trace') html += sheet(type, true);
+    $('sheets').innerHTML = html;
+    fit();
+  }
+  function fit() {
+    const w = $('sheets').clientWidth, mm = 210 * 96 / 25.4;
+    document.querySelectorAll('.sheet').forEach(s => {
+      if (w && w < mm) { const k = w / mm; s.style.transform = `scale(${k})`; s.style.transformOrigin = 'top center'; s.style.marginBottom = `${-(1 - k) * s.offsetHeight}px`; }
+      else { s.style.transform = ''; s.style.marginBottom = ''; }
+    });
+  }
+
+  const allowed = () => NB.isPremium() || ($('type').value === 'count' && Number($('range').value) <= FREE.range && !$('key').checked);
+  function change(e) {
+    if (!allowed()) {
+      if (e.target.id === 'type') $('type').value = 'count';
+      if (e.target.id === 'range') $('range').value = String(FREE.range);
+      if (e.target.id === 'key') $('key').checked = false;
+      if (confirm('프리미엄 기능이에요. 프리미엄 안내를 볼까요?')) { NB.parentUpsell(); return; }
+    }
+    $('range').disabled = ['missing', 'trace'].includes($('type').value);
+    if (e.target.id === 'key') render(); else generate();
+  }
+  ['type', 'range', 'count', 'key'].forEach(id => $(id).addEventListener('change', change));
+  $('regen').addEventListener('click', generate);
+  $('print').addEventListener('click', () => { NB.stat('worksheet.print'); window.print(); });
+  addEventListener('resize', fit);
+  addEventListener('afterprint', fit);
+
+  NB.parentGate(() => {
+    $('wrap').classList.add('on');
+    $('note').textContent = NB.isPremium() ? '모든 종류·범위·정답지를 쓸 수 있어요.' : '무료: 블록 세기 1~20 (워터마크 포함). 다른 종류·범위·정답지는 프리미엄이에요.';
+    generate();
+  }, () => { location.href = './'; });
+})();
+</script>
+</body>
+</html>

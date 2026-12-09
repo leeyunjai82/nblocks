@@ -1,15 +1,26 @@
 # nblocks
 
-블록으로 배우는 숫자·알파벳 학습 페이지 (정적 HTML, GitHub Pages 배포용).
+큐비(숫자 블록)와 글자콩(알파벳 친구)이랑 놀면서 배우는 4~8세용 숫자·알파벳 놀이 사이트.
+정적 HTML/CSS/JS만 사용하며 GitHub Pages에 그대로 올릴 수 있습니다. 서버, 회원가입, 광고는 없습니다.
 
-| 페이지 | 내용 |
-|---|---|
-| `index.html` | 첫 화면 |
-| `numbers.html` | 숫자 블록: 만들기(0~100, 자릿값), 더하기·빼기(받아올림/받아내림 단계 표시), 블록 세기 퀴즈 |
-| `letters.html` | 알파벳 블록: 글자·예시 단어 듣기, 단어 만들기, 빠진 글자 퀴즈 |
+![구조](docs/structure.png)
 
-- 외부 라이브러리·서버 없음. 브라우저 내장 `speechSynthesis`(TTS), `WebAudio` 사용
-- 최고 기록은 `localStorage`에만 저장
+## 페이지
+
+| 구분 | 파일 | 내용 |
+|---|---|---|
+| 아이 | `index.html` | 홈, 놀이 4개 타일 |
+| 아이 | `numbers.html` | 만들기(큐비 10 = 기차 1), 더하기·빼기 단계 표시, 세기 놀이 |
+| 아이 | `letters.html` | 글자 듣기, 단어 만들기, 찾기 놀이 |
+| 아이 | `play.html` | 풍선 터뜨리기 (기본 '느긋하게', 속도 자동 조절) |
+| 아이 | `stickers.html` | 스티커 도감 46종 |
+| 보호자 | `parents.html` | 기록, 나이 설정, 함께하기 카드, 프리미엄, 설정 |
+| 보호자 | `worksheet.html` | A4 인쇄 학습지 |
+
+- 아이 화면에는 가격이나 구매 버튼이 없고, 잠긴 기능에는 자물쇠만 표시합니다.
+- 보호자 화면은 곱셈 문제로 확인한 뒤 열립니다. 확인 상태는 브라우저 탭을 닫으면 사라집니다.
+- 기록은 `localStorage` 키 `nblocks.v1`에만 저장하며, 외부로 보내지 않습니다.
+- 음성은 브라우저 내장 `speechSynthesis`, 효과음은 `WebAudio`를 씁니다.
 
 ## 로컬 실행
 
@@ -18,6 +29,49 @@ python3 -m http.server 8000
 # http://localhost:8000
 ```
 
-## 배포
+## 배포 (GitHub Pages)
 
-저장소 Settings → Pages → Source: `Deploy from a branch`, 브랜치 선택, 폴더 `/ (root)`.
+저장소 Settings → Pages → Source를 `Deploy from a branch`로 두고, 브랜치와 `/ (root)` 폴더를 고릅니다.
+PWA(`manifest.webmanifest`, `sw.js`)는 https에서만 동작합니다. 파일을 바꾸면 `sw.js`의 `VERSION`을 올려 주세요.
+
+## 수익화 설정
+
+1. `config.js`의 `PRICE_TEXT`(가격 문구)와 `PAYMENT_URL`(결제 페이지 링크)을 채웁니다. `PAYMENT_URL`이 비어 있으면 보호자 화면에 "판매 준비 중"으로 표시됩니다.
+2. 구매 코드를 만듭니다.
+   ```bash
+   python3 tools/make_codes.py 50
+   ```
+   - 코드 원본은 `codes.csv`에 쌓입니다. 이 파일은 `.gitignore`에 들어 있으므로 커밋하지 마세요.
+   - 출력된 해시 목록을 `config.js`의 `CODE_HASHES`에 붙여 넣습니다.
+3. 결제한 사람에게 코드를 하나씩 보냅니다. 보호자 화면에서 코드를 입력하면 프리미엄이 열립니다.
+
+> 코드 검사는 브라우저 안에서만 이루어지므로, 개발자 도구를 쓰면 우회할 수 있습니다. 확실히 막으려면 서버 검증(예: 결제사 웹훅과 서버리스 함수)이 필요합니다.
+
+## 글꼴
+
+| 글꼴 | 용도 | 라이선스 |
+|---|---|---|
+| Pretendard | 본문 | OFL |
+| Jua | 한글 제목 | OFL |
+| Fredoka | 숫자, 영문, 버튼 | OFL |
+| Andika | 알파벳 | OFL |
+
+라이선스 전문은 `assets/fonts/licenses/`에 있습니다. 용량을 줄이려고 사이트에 쓰는 글자만 서브셋했습니다. 문구를 바꾼 뒤에는 다시 만들어야 합니다.
+
+```bash
+pip install fonttools brotli
+python3 tools/build_fonts.py \
+  --pretendard PretendardVariable.ttf \
+  --jua-dir     <@fontsource/jua>/files \
+  --fredoka-dir <@fontsource/fredoka>/files \
+  --andika-dir  <@fontsource/andika>/files
+```
+
+원본 글꼴은 `npm pack pretendard @fontsource/jua @fontsource/fredoka @fontsource/andika`로 받을 수 있습니다.
+
+## 판매 전 확인할 것
+
+- **호스팅 약관**: GitHub Pages 약관은 상업용 사이트 운영을 제한합니다. 유료 판매를 시작하면 Cloudflare Pages 같은 다른 호스팅으로 옮기는 것을 검토하세요. (확인 필요)
+- **사업자 등록**: 국내에서 판매하려면 사업자등록과 통신판매업 신고가 필요할 수 있습니다. (확인 필요)
+- **상표**: "큐비"와 "글자콩"이 이미 등록된 상표인지 KIPRIS에서 검색해 보세요. (확인 필요)
+- **파닉스 음소**: 낱소리(/b/ 같은)는 TTS로 정확히 낼 수 없습니다. 이 기능을 넣으려면 녹음 파일이 필요합니다.

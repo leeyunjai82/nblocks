@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스티커 · nblocks</title>
+<meta name="description" content="모은 별로 큐비와 글자콩 스티커를 모아요">
+<meta name="theme-color" content="#FBF6EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/core.css">
+<style>
+  .top{display:grid; grid-template-columns:1fr auto; gap:18px; align-items:center; margin-top:16px}
+  .prog{font:600 22px var(--f-head)}
+  .bar{height:16px; border-radius:999px; background:var(--sunk); overflow:hidden; margin-top:10px}
+  .bar i{display:block; height:100%; background:var(--sun); border-radius:999px; transition:width .6s var(--e-out)}
+  h2{font-size:24px; margin:28px 0 12px; display:flex; align-items:center; gap:10px}
+  h2 small{font:500 16px var(--f-body); color:var(--ink-2)}
+  .book{display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:12px}
+  .slot{
+    background:var(--sunk); border-radius:var(--r-md); padding:14px 6px 12px; min-height:160px;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px;
+  }
+  .slot.own{background:#fff; box-shadow:var(--sh-1); cursor:pointer}
+  .slot .nm{font:700 15px var(--f-ui); text-align:center}
+  .slot:not(.own) .nm{color:var(--ink-3)}
+  .slot .ico{width:16px; height:16px}
+  .slot.new{animation:pulse 1s ease-in-out 3}
+  @media (max-width:560px){ .top{grid-template-columns:1fr} .book{grid-template-columns:repeat(3,1fr)} }
+</style>
+</head>
+<body>
+<main>
+  <section class="panel">
+    <div id="buddy"></div>
+    <div class="top">
+      <div>
+        <div class="prog"><span id="cnt">0</span> / <span id="tot">0</span> 친구를 만났어요</div>
+        <div class="bar"><i id="fill" style="width:0"></i></div>
+      </div>
+      <button class="btn big reward" id="draw"></button>
+    </div>
+    <h2>큐비 친구들</h2>
+    <div class="book" id="bookC"></div>
+    <h2>글자콩 친구들</h2>
+    <div class="book" id="bookL"></div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(() => {
+  'use strict';
+  NB.mount('stickers');
+  const $ = id => document.getElementById(id);
+  const I = NB.icon, COST = 5;
+  const bud = NB.buddy($('buddy'));
+  $('draw').innerHTML = `${I('star', 'fill')} ${COST}개로 새 친구 만나기`;
+
+  function render(newId) {
+    const own = new Set(NB.state.stickers), prem = NB.isPremium();
+    const slot = s => {
+      const has = own.has(s.id), locked = !has && s.p && !prem;
+      return `<div class="slot ${has ? 'own' : ''}${s.id === newId ? ' new' : ''}" data-id="${s.id}">
+        ${NB.stickerSVG(s, 72, !has)}
+        <div class="nm">${has ? s.name : locked ? I('lock') : '?'}</div></div>`;
+    };
+    $('bookC').innerHTML = NB.STICKERS.filter(s => s.t === 'cubie').map(slot).join('');
+    $('bookL').innerHTML = NB.STICKERS.filter(s => s.t === 'bean').map(slot).join('');
+    const n = own.size, tot = NB.STICKERS.length;
+    $('cnt').textContent = n; $('tot').textContent = tot;
+    $('fill').style.width = (n / tot * 100) + '%';
+    const avail = NB.availableStickers().length;
+    $('draw').disabled = NB.state.stars < COST || !avail;
+    document.querySelectorAll('.slot.own').forEach(el => el.addEventListener('click', () => {
+      const s = NB.STICKERS.find(x => x.id === el.dataset.id);
+      NB.hop(el.querySelector('svg')); NB.say(s.name); NB.sfx.boing();
+    }));
+    return avail;
+  }
+  function talk(avail) {
+    if (!avail) bud.say('지금 만날 수 있는 친구를 모두 만났어요!');
+    else if (NB.state.stars < COST) bud.say(`별을 ${COST - NB.state.stars}개 더 모으면 새 친구를 만날 수 있어요. 놀이를 끝까지 하면 별이 생겨요.`);
+    else bud.say('별 다섯 개로 새 친구를 만날 수 있어요!');
+  }
+
+  $('draw').addEventListener('click', () => {
+    const av = NB.availableStickers();
+    if (!av.length || !NB.spendStars(COST)) { NB.sfx.soft(); return; }
+    const s = av[Math.floor(Math.random() * av.length)];
+    NB.state.stickers.push(s.id); NB.save(); NB.stat('stickers.drawn');
+    const m = NB.revealSticker(s, '새 친구를 만났어요!');
+    const after = () => talk(render(s.id));
+    m.el.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', after));
+    m.el.addEventListener('click', e => { if (e.target === m.el) after(); });
+  });
+
+  const avail = render();
+  NB.ready(() => talk(avail));
+})();
+</script>
+</body>
+</html>

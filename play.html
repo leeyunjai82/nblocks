@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>풍선 · nblocks</title>
+<meta name="description" content="떠오르는 풍선 중에서 맞는 숫자와 글자를 찾아 터뜨려요">
+<meta name="theme-color" content="#FBF6EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/core.css">
+<style>
+  .pick{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px}
+  .pick button{
+    border:0; cursor:pointer; border-radius:var(--r-lg); padding:22px; min-height:190px; text-align:left;
+    background:var(--sunk); display:flex; flex-direction:column; gap:12px; justify-content:space-between;
+    font:600 26px var(--f-head); color:var(--ink); transition:transform var(--t-tap) var(--e-out), background var(--t-ui);
+  }
+  .pick button[aria-pressed="true"]{background:var(--blue-tint); box-shadow:0 0 0 3px var(--blue)}
+  .pick button[data-mode="abc"][aria-pressed="true"]{background:var(--coral-tint); box-shadow:0 0 0 3px var(--coral)}
+  .pick .art{display:flex; gap:6px; align-items:flex-end; min-height:90px}
+  .opts{display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; align-items:center}
+  .opts .seg{margin:0}
+  .lock{display:inline-flex; color:var(--ink-3)} .lock .ico{width:16px; height:16px}
+
+  .hud{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .prompt{display:flex; align-items:center; gap:16px; min-height:100px; flex:1}
+  .prompt .target{display:flex; align-items:flex-end; gap:4px; background:var(--sunk); border-radius:var(--r-md); padding:10px 14px}
+  .prompt .col{display:flex; flex-direction:column-reverse; gap:2px}
+  .prompt .train{padding:2px; border-radius:8px; background:rgb(36 64 168/.12)}
+  .prompt .say{font:700 20px var(--f-ui); color:var(--ink-2)}
+  .score{display:flex; align-items:center; gap:8px; font:700 34px var(--f-head); background:var(--sun-tint); border-radius:var(--r-pill); padding:4px 18px}
+  .score .ico{width:30px; height:30px; color:#E6A700}
+  .time{font:700 26px var(--f-head); color:var(--ink-2); min-width:60px; text-align:center}
+
+  .sky{
+    position:relative; height:min(64vh,600px); margin-top:14px; border-radius:var(--r-lg); overflow:hidden; touch-action:manipulation; user-select:none;
+    background:linear-gradient(180deg,#CFE3FF 0%,#E8F1FF 55%,#FBF6EE 100%);
+  }
+  .cloud{position:absolute; height:34px; background:#fff; border-radius:999px; opacity:.9}
+  .cloud::before,.cloud::after{content:""; position:absolute; background:#fff; border-radius:50%}
+  .cloud::before{width:46px; height:46px; left:18%; top:-24px}
+  .cloud::after{width:34px; height:34px; right:20%; top:-16px}
+  .balloon{position:absolute; left:0; top:0; width:118px; height:168px; cursor:pointer; will-change:transform}
+  .balloon svg{width:100%; height:100%; overflow:visible; pointer-events:none}
+  .balloon .lab{position:absolute; left:0; right:0; top:30px; text-align:center; font:700 48px/1 var(--f-head); color:#fff; pointer-events:none; text-shadow:0 2px 0 rgb(0 0 0/.12)}
+  .balloon .lab.l{font-family:var(--f-letter)}
+  .balloon.popped{animation:popb .26s var(--e-out) forwards; pointer-events:none}
+  @keyframes popb{100%{opacity:0; filter:blur(2px)}}
+  .balloon.no .lab{animation:shake .3s ease}
+  .done{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; background:rgb(251 246 238/.75); backdrop-filter:blur(3px)}
+  .done h2{margin:0; font-size:40px}
+  @media (max-width:640px){ .pick{grid-template-columns:1fr} .pick button{min-height:140px} .balloon{width:100px; height:142px} .balloon .lab{font-size:40px; top:26px} }
+</style>
+</head>
+<body class="play">
+<main>
+  <section class="panel" id="setup">
+    <div id="sBuddy"></div>
+    <div class="pick" role="group" aria-label="무엇을 찾을까요">
+      <button data-mode="num" aria-pressed="true"><span class="art" id="artNum"></span>숫자 풍선</button>
+      <button data-mode="abc" aria-pressed="false"><span class="art" id="artAbc"></span>알파벳 풍선</button>
+    </div>
+    <div class="opts">
+      <div class="seg" id="lv" aria-label="단계">
+        <button data-lv="1" aria-pressed="true">쉬움</button>
+        <button data-lv="2" aria-pressed="false" data-lock>보통</button>
+        <button data-lv="3" aria-pressed="false" data-lock>어려움</button>
+      </div>
+      <div class="seg" id="tm" aria-label="놀이 방식">
+        <button data-time="0" aria-pressed="true">느긋하게</button>
+        <button data-time="60" aria-pressed="false">60초 도전</button>
+      </div>
+      <span class="grow"></span>
+      <button class="btn big primary" id="start"></button>
+    </div>
+    <p class="muted" id="lvInfo" style="margin:14px 0 0"></p>
+  </section>
+
+  <section class="panel" id="game" hidden>
+    <div class="hud">
+      <div class="prompt" id="prompt"></div>
+      <button class="btn round" id="again" aria-label="다시 듣기"></button>
+      <div class="score" aria-label="터뜨린 개수"><span id="star"></span><b id="score">0</b></div>
+      <div class="time" id="time" hidden>60</div>
+      <button class="btn quiet" id="stop">그만하기</button>
+    </div>
+    <div class="sky" id="sky"></div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(() => {
+  'use strict';
+  NB.mount('play');
+  const $ = id => document.getElementById(id);
+  const I = NB.icon;
+  const ABC = 'abcdefghijklmnopqrstuvwxyz'.split('');
+  const PALETTE = [['#3B66F5', '#2F55D4'], ['#FF8A65', '#E8694A'], ['#2BB3A3', '#1F8F82'], ['#8B7CF6', '#6E5FE0'], ['#F28CB1', '#DA6E95'], ['#34B37A', '#26935F']];
+  const INFO = {
+    num: ['큐비를 세고 같은 수 풍선 찾기 (1~10)', '기차와 큐비를 세고 찾기 (1~20)', '소리만 듣고 수 찾기 (1~50)'],
+    abc: ['같은 글자 풍선 찾기', '대문자를 보고 소문자 찾기', '소리만 듣고 글자 찾기'],
+  };
+  const bud = NB.buddy($('sBuddy'));
+  $('start').innerHTML = I('play', 'fill') + '시작';
+  $('again').innerHTML = I('sound');
+  $('star').innerHTML = I('star', 'fill');
+  $('artNum').innerHTML = NB.cubie({ size: 64 }) + NB.cubie({ size: 48, color: NB.C.navy, shade: NB.C.navyD }) + NB.cubie({ size: 40, mood: 'wow' });
+  $('artAbc').innerHTML = NB.bean('A', { size: 60 }) + NB.bean('b', { size: 50 });
+  if (!NB.isPremium()) document.querySelectorAll('[data-lock]').forEach(b => b.insertAdjacentHTML('beforeend', ` <span class="lock">${I('lock')}</span>`));
+
+  const opt = { mode: 'num', lv: 1, time: 0 };
+  const info = () => { $('lvInfo').textContent = INFO[opt.mode][opt.lv - 1]; };
+  function group(sel, key, cast) {
+    const btns = document.querySelectorAll(sel);
+    btns.forEach(b => b.addEventListener('click', () => {
+      const v = cast(b.dataset[key]);
+      if (key === 'lv' && v > 1 && !NB.isPremium()) { NB.kidLocked(bud); return; }
+      opt[key] = v;
+      btns.forEach(x => x.setAttribute('aria-pressed', x === b));
+      info(); NB.sfx.tap();
+      if (key === 'mode') document.body.classList.toggle('letters', v === 'abc');
+    }));
+  }
+  group('.pick [data-mode]', 'mode', String);
+  group('#lv [data-lv]', 'lv', Number);
+  group('#tm [data-time]', 'time', Number);
+  info();
+
+  /* ---------- 게임 ---------- */
+  const G = { list: [], score: 0, target: null, left: 0, last: 0, acc: 0, since: 0, run: false, raf: 0, speed: 1, hits: 0, misses: 0 };
+  const sky = $('sky');
+
+  const balloonSVG = (c, d) => `<svg viewBox="0 0 96 140">
+    <path d="M48 104c-2 12 4 20-2 34" stroke="#A6AEC2" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M42 105h12l-6-8z" fill="${d}"/>
+    <path d="M48 4C24 4 6 22 6 48c0 28 22 52 42 52s42-24 42-52C90 22 72 4 48 4z" fill="${c}"/>
+    <path d="M48 100c20 0 42-24 42-52 0-6-1-11-3-16-2 30-20 56-39 60z" fill="${d}" opacity=".45"/>
+    <ellipse cx="30" cy="28" rx="8" ry="14" fill="#fff" opacity=".4" transform="rotate(25 30 28)"/></svg>`;
+
+  const maxNum = () => opt.lv === 1 ? 10 : opt.lv === 2 ? 20 : 50;
+  function blocks(v) {
+    let t = '';
+    for (let i = 0; i < Math.floor(v / 10); i++) { t += '<div class="col train">'; for (let j = 0; j < 10; j++) t += NB.cubie({ size: 15, mini: true, color: NB.C.navy, shade: NB.C.navyD }); t += '</div>'; }
+    if (v % 10) { t += '<div class="col">'; for (let j = 0; j < v % 10; j++) t += NB.cubie({ size: 15, mini: true }); t += '</div>'; }
+    return t;
+  }
+
+  function newTarget() {
+    let v, html, speak;
+    if (opt.mode === 'num') {
+      do { v = 1 + Math.floor(Math.random() * maxNum()); } while (G.target && v === G.target.v);
+      html = opt.lv === 3 ? `<span class="say">${I('sound')} 잘 듣고 찾아요</span>` : `<div class="target">${blocks(v)}</div><span class="say">몇 개일까요?</span>`;
+      speak = () => opt.lv === 3 ? NB.say(NB.sino(v)) : NB.say('몇 마리일까요? 같은 수 풍선을 찾아요.');
+      G.target = { v, label: String(v) };
+    } else {
+      do { v = ABC[Math.floor(Math.random() * 26)]; } while (G.target && v === G.target.v);
+      html = opt.lv === 3 ? `<span class="say">${I('sound')} 잘 듣고 찾아요</span>`
+        : `<div class="target">${NB.bean(v.toUpperCase(), { size: 64 })}</div><span class="say">${opt.lv === 1 ? '같은 글자를 찾아요' : '작은 글자를 찾아요'}</span>`;
+      speak = () => NB.speak([{ text: opt.lv === 1 ? '같은 글자를 찾아요' : opt.lv === 2 ? '작은 글자를 찾아요' : '잘 듣고 찾아요', lang: 'ko' }, { text: v.toUpperCase() + '.', lang: 'en' }]);
+      G.target = { v, label: opt.lv === 1 ? v.toUpperCase() : v };
+    }
+    G.target.speak = speak;
+    $('prompt').innerHTML = html;
+    speak();
+    G.since = 3;
+  }
+
+  function distractor() {
+    if (opt.mode === 'num') { let v; do { v = 1 + Math.floor(Math.random() * maxNum()); } while (v === G.target.v); return String(v); }
+    let v; do { v = ABC[Math.floor(Math.random() * 26)]; } while (v === G.target.v);
+    return opt.lv === 1 ? v.toUpperCase() : v;
+  }
+
+  function spawn() {
+    const W = sky.clientWidth, H = sky.clientHeight, BW = W < 640 ? 100 : 118;
+    const has = G.list.some(b => b.label === G.target.label && !b.dead);
+    const give = !has && (G.since >= 2 || Math.random() < .5);
+    const label = give ? G.target.label : distractor();
+    G.since = give ? 0 : G.since + 1;
+    const [c, d] = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+    const el = document.createElement('div');
+    el.className = 'balloon';
+    el.innerHTML = balloonSVG(c, d) + `<div class="lab${opt.mode === 'abc' ? ' l' : ''}">${label}</div>`;
+    el.setAttribute('role', 'button'); el.setAttribute('aria-label', label);
+    let x, k = 0;
+    do { x = 6 + Math.random() * (W - BW - 12); k++; } while (k < 10 && G.list.some(b => !b.dead && Math.abs(b.x - x) < BW && b.y > H - 230));
+    // 기본 속도 × 아이 성공률에 따른 자동 조절
+    const base = (opt.lv === 1 ? 38 : opt.lv === 2 ? 48 : 56) * G.speed;
+    const b = { el, label, x, y: H + 10, v: base * (.88 + Math.random() * .24), sway: Math.random() * 6.28, dead: false };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); hit(b, e); });
+    sky.appendChild(el);
+    G.list.push(b);
+  }
+
+  function adapt(ok) {
+    if (ok) G.hits++; else G.misses++;
+    const n = G.hits + G.misses;
+    if (n >= 4) {
+      const rate = G.hits / n;
+      G.speed = Math.max(.6, Math.min(1.35, G.speed * (rate > .8 ? 1.08 : rate < .5 ? .88 : 1)));
+      G.hits = 0; G.misses = 0;
+    }
+  }
+
+  function hit(b, e) {
+    if (b.dead || !G.run) return;
+    if (b.label === G.target.label) {
+      b.dead = true; b.el.classList.add('popped');
+      setTimeout(() => b.el.remove(), 280);
+      G.score++; $('score').textContent = G.score;
+      NB.sfx.pop(); setTimeout(NB.sfx.chime, 70);
+      NB.confetti(14, e.clientX, e.clientY);
+      NB.stat(opt.mode === 'num' ? 'play.num' : 'play.abc');
+      adapt(true);
+      setTimeout(newTarget, 450);
+    } else {
+      b.el.classList.remove('no'); void b.el.offsetWidth; b.el.classList.add('no');
+      NB.sfx.soft(); adapt(false);
+    }
+  }
+
+  function loop(t) {
+    if (!G.run) return;
+    const dt = Math.min(.05, (t - (G.last || t)) / 1000); G.last = t;
+    const H = sky.clientHeight;
+    G.acc += dt;
+    const live = G.list.filter(b => !b.dead).length;
+    if (G.acc > (opt.lv === 1 ? 1.4 : 1.15) / G.speed && live < 6) { G.acc = 0; spawn(); }
+    for (const b of G.list) {
+      if (b.dead) continue;
+      b.y -= b.v * dt; b.sway += dt * 1.4;
+      b.el.style.transform = `translate(${b.x + Math.sin(b.sway) * 8}px, ${b.y}px)`;
+      if (b.y < -180) { b.dead = true; b.el.remove(); }
+    }
+    G.list = G.list.filter(b => !b.dead || b.el.isConnected);
+    if (opt.time) {
+      G.left -= dt;
+      $('time').textContent = Math.max(0, Math.ceil(G.left));
+      if (G.left <= 0) return end();
+    }
+    G.raf = requestAnimationFrame(loop);
+  }
+
+  function clouds() {
+    sky.innerHTML = '';
+    [[6, 14, 130], [58, 24, 170], [28, 52, 110], [76, 66, 140]].forEach(([l, t, w]) => {
+      const c = document.createElement('div'); c.className = 'cloud';
+      c.style.cssText = `left:${l}%;top:${t}%;width:${w}px`;
+      sky.appendChild(c);
+    });
+  }
+
+  function start() {
+    $('setup').hidden = true; $('game').hidden = false;
+    clouds();
+    Object.assign(G, { list: [], score: 0, target: null, left: opt.time, last: 0, acc: 1, run: true, speed: 1, hits: 0, misses: 0 });
+    $('score').textContent = 0; $('time').hidden = !opt.time; $('time').textContent = opt.time;
+    newTarget();
+    G.raf = requestAnimationFrame(loop);
+  }
+
+  function end() {
+    G.run = false; cancelAnimationFrame(G.raf);
+    const key = `play.${opt.mode}.${opt.lv}.${opt.time}`;
+    const top = NB.best(key, G.score);
+    const c = document.createElement('div');
+    c.className = 'done';
+    c.innerHTML = `<div class="breathe">${NB.cubie({ size: 110, acc: G.score >= 10 ? 'crown' : 'party', mood: 'happy' })}</div>
+      <h2>${G.score}개를 터뜨렸어요!</h2>
+      <p class="muted" style="margin:0">${top && G.score ? '지금까지 중에 가장 많이 찾았어요!' : '끝까지 잘 찾았어요!'}</p>
+      <div class="row" style="justify-content:center"><button class="btn big primary" id="re">${I('again')}한 번 더</button><button class="btn big" id="back">다른 놀이</button></div>`;
+    sky.appendChild(c);
+    const stars = Math.min(4, Math.ceil(G.score / 5));
+    if (stars) NB.addStars(stars, '풍선 놀이');
+    if (G.score) { NB.confetti(100); NB.sfx.win(); }
+    NB.say(G.score ? `${NB.sino(G.score)}개를 터뜨렸어요! 끝까지 잘 찾았어요.` : '다음에 또 놀아요!');
+    if (G.score >= 8) setTimeout(() => NB.giftSticker(.35), 1500);
+    c.querySelector('#re').addEventListener('click', start);
+    c.querySelector('#back').addEventListener('click', () => { $('game').hidden = true; $('setup').hidden = false; });
+  }
+
+  $('start').addEventListener('click', start);
+  $('stop').addEventListener('click', () => { if (G.run) end(); });
+  $('again').addEventListener('click', () => G.target && G.target.speak());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && G.run) { G.run = false; cancelAnimationFrame(G.raf); G.paused = true; }
+    else if (!document.hidden && G.paused) { G.paused = false; G.run = true; G.last = 0; G.raf = requestAnimationFrame(loop); }
+  });
+  NB.ready(() => bud.say('풍선 속에서 맞는 친구를 찾아 톡! 터뜨려 봐요.'));
+})();
+</script>
+</body>
+</html>

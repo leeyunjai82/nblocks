@@ -3,66 +3,105 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>nblocks · 블록으로 배우기</title>
-<meta name="description" content="숫자 블록과 알파벳 블록으로 수·자릿값·덧셈뺄셈과 영어 글자·단어를 익히는 학습 페이지">
+<title>nblocks · 큐비와 글자콩이랑 배우는 숫자와 알파벳</title>
+<meta name="description" content="블록 친구 큐비와 글자콩이랑 놀면서 수·자릿값·덧셈뺄셈과 영어 알파벳·단어를 익혀요. 설치·회원가입·광고 없음.">
+<meta name="theme-color" content="#FBF6EE">
+<meta property="og:title" content="nblocks · 블록 친구들과 배우는 숫자와 알파벳">
+<meta property="og:description" content="큐비와 글자콩이랑 놀면서 배우는 유아 학습 놀이 · 광고·회원가입 없음">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="assets/core.css">
 <style>
-  :root{--bg:#f6f4ef; --ink:#1f2328; --muted:#6b7280; --line:#e5e1d8;
-        --one:#f2a516; --one-d:#c9850a; --ten:#2f7de1; --ten-d:#1d5fb3; --vow:#e8505b; --vow-d:#b7333d}
-  *{box-sizing:border-box}
-  body{margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
-       font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
-  main{max-width:960px; margin:0 auto; padding:48px 18px}
-  h1{font-size:clamp(34px,6vw,52px); margin:0; letter-spacing:-1px}
-  .sub{color:var(--muted); font-size:18px; margin:10px 0 36px}
-  .cards{display:grid; grid-template-columns:1fr 1fr; gap:18px}
-  @media (max-width:680px){.cards{grid-template-columns:1fr}}
-  a.card{display:block; background:#fff; border:1px solid var(--line); border-radius:18px; padding:24px;
-         color:inherit; text-decoration:none; transition:transform .12s ease, box-shadow .12s ease}
-  a.card:hover{transform:translateY(-3px); box-shadow:0 10px 24px rgba(0,0,0,.07)}
-  a.card h2{margin:18px 0 6px; font-size:26px}
-  a.card p{margin:0; color:var(--muted); line-height:1.6}
-  .art{height:120px; display:flex; align-items:flex-end; gap:6px}
-  .col{display:flex; flex-direction:column-reverse; gap:3px}
-  .c{width:20px; height:20px; border-radius:4px; background:var(--one); box-shadow:inset 0 -3px 0 var(--one-d)}
-  .c.t{background:var(--ten); box-shadow:inset 0 -3px 0 var(--ten-d)}
-  .rod{padding:2px; border-radius:5px; background:rgba(47,125,225,.12)}
-  .l{width:52px; height:52px; display:inline-flex; align-items:center; justify-content:center; color:#fff;
-     font:900 30px/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif; background:var(--ten);
-     box-shadow:inset 0 -5px 0 var(--ten-d)}
-  .l.v{background:var(--vow); box-shadow:inset 0 -5px 0 var(--vow-d)}
-  .l:first-child{border-radius:10px 0 0 10px} .l:last-child{border-radius:0 10px 10px 0}
-  .word{display:flex; gap:2px; align-self:center}
-  .go{display:inline-block; margin-top:16px; font-weight:800}
-  footer{color:var(--muted); font-size:13px; margin-top:40px}
+  .hero{position:relative; border-radius:var(--r-lg); background:var(--blue-tint); padding:36px 36px 0; overflow:hidden; display:grid; grid-template-columns:1fr 1.1fr; gap:20px; min-height:340px}
+  .hero h1{font-size:clamp(34px,4.6vw,54px); line-height:1.15; margin:0}
+  .hero h1 .b{color:var(--blue-t)} .hero h1 .c{color:var(--coral-t)}
+  .hero p{font-size:19px; color:var(--ink-2); margin:14px 0 22px}
+  .scene{position:relative; align-self:end; height:300px}
+  .scene > *{position:absolute; bottom:0; cursor:pointer}
+  .scene .ground{left:-40px; right:-40px; bottom:0; height:34px; background:#DCE6FF; border-radius:50% 50% 0 0 / 100% 100% 0 0; cursor:default}
+  .scene .train{display:flex; flex-direction:column-reverse; gap:2px; padding:3px; border-radius:10px; background:rgb(36 64 168/.12)}
+  .tiles{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:20px}
+  .tile{
+    display:flex; flex-direction:column; justify-content:space-between; gap:12px; min-height:220px; padding:20px;
+    border-radius:var(--r-lg); text-decoration:none; color:var(--ink); box-shadow:var(--sh-1);
+    transition:transform var(--t-ui) var(--e-spring), box-shadow var(--t-ui);
+  }
+  .tile:hover{transform:translateY(-4px); box-shadow:var(--sh-2)}
+  .tile:active{transform:scale(.97)}
+  .tile .art{display:flex; align-items:flex-end; gap:6px; min-height:110px}
+  .tile b{font:600 28px var(--f-head); display:flex; align-items:center; gap:8px}
+  .tile b .ico{width:30px; height:30px}
+  .t-num{background:#fff} .t-num b .ico{color:var(--blue)}
+  .t-abc{background:#fff} .t-abc b .ico{color:var(--coral)}
+  .t-play{background:#fff} .t-play b .ico{color:#2BB3A3}
+  .t-stk{background:#fff} .t-stk b .ico{color:#E6A700}
+  .balloon-mini{width:62px; height:90px}
+  @media (max-width:900px){ .hero{grid-template-columns:1fr; padding:28px 24px 0} .scene{height:220px} .tiles{grid-template-columns:1fr 1fr} }
 </style>
 </head>
 <body>
 <main>
-  <h1>nblocks</h1>
-  <p class="sub">블록을 쌓고 이어 붙이며 배우는 숫자와 알파벳</p>
+  <section class="hero">
+    <div>
+      <h1><span class="b">큐비</span>랑 <span class="c">글자콩</span>이랑<br>놀다 보면 알게 돼요</h1>
+      <p>블록 친구들을 쌓고, 줄 세우고, 터뜨리며<br>숫자와 알파벳을 익혀요.</p>
+      <div class="row">
+        <a class="btn big primary" href="numbers.html" id="go1"></a>
+        <a class="btn big" href="letters.html" id="go2"></a>
+      </div>
+    </div>
+    <div class="scene" id="scene" aria-hidden="true"></div>
+  </section>
 
-  <div class="cards">
-    <a class="card" href="numbers.html">
-      <div class="art" aria-hidden="true">
-        <div class="col rod"><i class="c t"></i><i class="c t"></i><i class="c t"></i><i class="c t"></i></div>
-        <div class="col rod"><i class="c t"></i><i class="c t"></i><i class="c t"></i><i class="c t"></i></div>
-        <div class="col"><i class="c"></i><i class="c"></i><i class="c"></i></div>
-      </div>
-      <h2>숫자 블록</h2>
-      <p>일 블록과 십 막대로 0~100 만들기, 자릿값, 받아올림·받아내림이 보이는 덧셈·뺄셈, 블록 세기 퀴즈</p>
-      <span class="go">시작하기 →</span>
-    </a>
-    <a class="card" href="letters.html">
-      <div class="art" aria-hidden="true">
-        <div class="word"><span class="l">C</span><span class="l v">A</span><span class="l">T</span></div>
-      </div>
-      <h2>알파벳 블록</h2>
-      <p>A~Z 글자와 예시 단어 듣기, 글자 블록을 이어 붙여 단어 만들기, 빠진 글자 찾기 퀴즈</p>
-      <span class="go">시작하기 →</span>
-    </a>
+  <div class="tiles">
+    <a class="tile t-num" href="numbers.html"><div class="art" id="a1"></div><b id="b1"></b></a>
+    <a class="tile t-abc" href="letters.html"><div class="art" id="a2"></div><b id="b2"></b></a>
+    <a class="tile t-play" href="play.html"><div class="art" id="a3"></div><b id="b3"></b></a>
+    <a class="tile t-stk" href="stickers.html"><div class="art" id="a4"></div><b id="b4"></b></a>
   </div>
-
-  <footer>모든 기능은 브라우저 안에서만 동작합니다(설치·로그인·서버 전송 없음). 소리는 기기에 내장된 음성(TTS)을 사용합니다.</footer>
 </main>
+
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(() => {
+  'use strict';
+  NB.mount('home');
+  const $ = id => document.getElementById(id);
+  const I = NB.icon, C = NB.C;
+  $('go1').innerHTML = I('blocks') + '숫자 놀이';
+  $('go2').innerHTML = I('letters') + '알파벳 놀이';
+  $('b1').innerHTML = I('blocks') + '숫자';
+  $('b2').innerHTML = I('letters') + '알파벳';
+  $('b3').innerHTML = I('balloon') + '풍선';
+  $('b4').innerHTML = I('book') + '스티커';
+
+  // 무대: 큐비 기차 + 큐비 + 글자콩 c·a·t
+  const sc = $('scene');
+  const put = (html, css, name) => {
+    const d = document.createElement('div');
+    d.style.cssText = css; d.innerHTML = html;
+    if (name) d.addEventListener('click', () => { NB.hop(d); NB.sfx.boing(); NB.say(name); });
+    sc.appendChild(d); return d;
+  };
+  put('', '', null).className = 'ground';
+  let train = '<div class="train">';
+  for (let i = 0; i < 10; i++) train += NB.cubie({ size: 22, mini: true, color: C.navy, shade: C.navyD });
+  train += '</div>';
+  put(train, 'left:2%;bottom:22px', '큐비 기차, 십!');
+  put(`<div class="breathe">${NB.cubie({ size: 104, acc: 'crown', delay: 0 })}</div>`, 'left:18%;bottom:14px', '안녕! 나는 큐비야.');
+  put(`<div class="breathe" style="animation-delay:.4s">${NB.cubie({ size: 60, color: C.coral })}</div>`, 'left:42%;bottom:18px', '나도 큐비야!');
+  put(NB.bean('c', { size: 62 }), 'right:31%;bottom:16px', 'c');
+  put(NB.bean('a', { size: 62 }), 'right:18%;bottom:16px', 'a');
+  put(NB.bean('t', { size: 62 }), 'right:5%;bottom:16px', 't');
+
+  $('a1').innerHTML = NB.cubie({ size: 74 }) + `<div style="display:flex;flex-direction:column-reverse;gap:2px">${NB.cubie({ size: 30, mini: true, color: C.navy, shade: C.navyD }).repeat(3)}</div>`;
+  $('a2').innerHTML = NB.bean('Aa', { size: 70 }) + NB.bean('b', { size: 52 });
+  const bal = (c, d, t) => `<svg class="balloon-mini" viewBox="0 0 96 140"><path d="M48 104c-2 12 4 20-2 34" stroke="#A6AEC2" stroke-width="2" fill="none"/><path d="M48 4C24 4 6 22 6 48c0 28 22 52 42 52s42-24 42-52C90 22 72 4 48 4z" fill="${c}"/><path d="M48 100c20 0 42-24 42-52 0-6-1-11-3-16-2 30-20 56-39 60z" fill="${d}" opacity=".45"/><text x="48" y="64" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="40" fill="#fff">${t}</text></svg>`;
+  $('a3').innerHTML = bal('#2BB3A3', '#1F8F82', '3') + bal('#FF8A65', '#E8694A', 'B') + NB.cubie({ size: 48, mood: 'wow' });
+  $('a4').innerHTML = NB.cubie({ size: 58, acc: 'star', color: '#F4B740' }) + NB.cubie({ size: 58, acc: 'wizard', color: '#8B7CF6' });
+})();
+</script>
 </body>
 </html>
