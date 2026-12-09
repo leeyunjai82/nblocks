@@ -42,6 +42,7 @@
 body.letters{--accent:var(--coral); --accent-t:var(--coral-t); --accent-tint:var(--coral-tint); --accent-btn:var(--coral); --on-accent:var(--ink)}
 
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html,body{margin:0}
 body{
   font-family:var(--f-body); font-size:18px; line-height:1.5; background:var(--bg); color:var(--ink);

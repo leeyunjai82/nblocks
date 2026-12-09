@@ -57,6 +57,7 @@
   .lock .ico{width:16px; height:16px}
   /* 따라 쓰기 */
   .wtop{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .wbar{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; margin-top:12px}
   .pad{position:relative; margin-top:14px; border-radius:var(--r-lg); background:#fff; box-shadow:inset 0 0 0 2px var(--line); overflow:hidden; touch-action:none; aspect-ratio:1/1; width:min(100%, 520px, 58vh); margin-left:auto; margin-right:auto}
   .wtip{min-height:28px; margin-top:10px; text-align:center; font:700 18px var(--f-ui); color:var(--err-t)}
   .pad canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair}
@@ -67,7 +68,13 @@
   .wkeys{display:flex; gap:6px; overflow-x:auto; padding:6px 2px 10px; margin-top:12px; scrollbar-width:thin}
   .wkeys .key{flex:0 0 60px; height:64px; font-size:30px}
   .wkeys .key.done::before{content:""; position:absolute; right:6px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--ok)}
-  @media (max-width:760px){ .pad{width:min(100%, 66vh)} .wtop .btn{min-height:52px; padding:0 12px} }
+  @media (max-width:760px){
+    .pad{width:min(100%, 66vh)}
+    .wbar{display:grid; grid-template-columns:repeat(6,1fr); gap:8px}
+    .wbar .btn{grid-column:span 2; min-height:56px; padding:0 6px; font-size:16px; gap:4px; justify-content:center}
+    .wbar .btn:nth-last-child(-n+2){grid-column:span 3}
+    .wbar .btn[hidden] ~ .btn{grid-column:span 6}
+  }
   @media (max-width:760px){ .hero{grid-template-columns:auto 1fr} .hero .pic{grid-row:span 2; width:110px; height:110px; font-size:64px} .keys{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))} .key{height:68px; font-size:32px} }
 </style>
 </head>
@@ -122,11 +129,14 @@
     </div>
     <div class="wtop">
       <div class="seg" style="margin:0" id="wCase"><button data-case="up" aria-pressed="true">ABC</button><button data-case="lo" aria-pressed="false" data-lock>abc</button></div>
-      <span class="meter" aria-hidden="true"><i id="wMeter"></i></span>
-      <span class="grow"></span>
+      <div class="seg" style="margin:0" id="wMode"><button data-mode="guide" aria-pressed="true"></button><button data-mode="free" aria-pressed="false"></button></div>
+      <span class="meter" aria-hidden="true" id="wMeterBox"><i id="wMeter"></i></span>
+    </div>
+    <div class="wbar">
       <button class="btn" id="wHear"></button>
       <button class="btn" id="wShow"></button>
       <button class="btn" id="wClear"></button>
+      <button class="btn reward" id="wCheck" hidden></button>
       <button class="btn primary" id="wNext"></button>
     </div>
     <div class="wtip" id="wTip" aria-live="polite"></div>
@@ -330,6 +340,11 @@
     strokes: [], tS: [], sLen: [], si: 0, prog: 0, active: false, lastPt: null, finished: false, offSince: 0, down: false,
     playing: false, demoTimer: null, demoNext: null, raf: 0, pulse: 0, size: 300, dpr: 1, autoDemo: null,
     START_TOL: 15, TOL: 16, LOOK: 14, GUIDE_W: 0.15, INK_W: 0.11,
+    // 혼자 써 보기
+    mode: (() => { try { return localStorage.getItem('nblocks.traceMode') === 'free' ? 'free' : 'guide'; } catch (e) { return 'guide'; } })(),
+    drawn: [], cur: null, missed: [], missTimer: null,
+    TOL_ON: 14, TOL_COVER: 16,
+    guided() { return this.mode === 'guide'; },
     css(v) { return getComputedStyle(document.body).getPropertyValue(v).trim(); },
     // 글자 상자(0~100)를 화면에 배치: 아래 글자(g, y 등)가 잘리지 않게 위아래 여백을 둔다
     S(v) { return (v * 0.84 + 6) / 100 * this.size; },
@@ -363,6 +378,14 @@
       c.setLineDash([]);
       c.strokeStyle = '#E8E5DF'; c.lineWidth = z * this.GUIDE_W; c.lineCap = 'round'; c.lineJoin = 'round';
       this.strokes.forEach(st => { this.line(c, st); c.stroke(); });
+      if (!this.guided()) {
+        const placed = [];
+        this.tS.forEach((st, i) => {
+          let at = st[0];
+          if (placed.some(q => this.dist(q, at) < 9)) at = st[Math.min(st.length - 1, 10)];   // 앞 획과 시작점이 같으면 조금 안쪽에
+          placed.push(at); this.startDot(c, [at], i, 1);
+        });
+      }
     },
     startDot(c, st, i, scale) {
       const x = this.S(st[0][0]), y = this.S(st[0][1]), z = this.size;
@@ -382,6 +405,7 @@
     },
     drawInk() {
       if (this.playing) return;
+      if (!this.guided()) return this.drawFree();
       const c = this.ictx(), z = this.size;
       c.clearRect(0, 0, z, z);
       c.strokeStyle = this.finished ? this.css('--ok') : this.css('--coral'); c.lineWidth = z * this.INK_W; c.lineCap = 'round'; c.lineJoin = 'round';
@@ -399,6 +423,97 @@
       }
       const a = st[Math.min(this.prog, st.length - 1)], b = st[Math.min(this.prog + 6, st.length - 1)];
       if (this.dist(a, b) > 2) this.arrow(c, a, b);
+    },
+    drawFree() {
+      const c = this.ictx(), z = this.size, col = this.finished ? this.css('--ok') : this.css('--coral'), w = z * this.INK_W;
+      c.clearRect(0, 0, z, z);
+      c.strokeStyle = col; c.fillStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
+      this.drawn.forEach(st => {
+        if (st.length < 2) { c.beginPath(); c.arc(this.S(st[0][0]), this.S(st[0][1]), w / 2, 0, Math.PI * 2); c.fill(); return; }
+        this.line(c, st); c.stroke();
+      });
+      if (this.missed.length) {
+        c.fillStyle = this.css('--err');
+        this.missed.forEach(pt => { c.beginPath(); c.arc(this.S(pt[0]), this.S(pt[1]), z * 0.018, 0, Math.PI * 2); c.fill(); });
+      }
+    },
+    near(pt, pts, tol) {
+      const t2 = tol * tol;
+      for (const q of pts) { const dx = pt[0] - q[0], dy = pt[1] - q[1]; if (dx * dx + dy * dy <= t2) return true; }
+      return false;
+    },
+    /* 채점: (1) 그린 점이 글자 선 가까이 있는지 (2) 선을 빠짐없이 지나갔는지 (3) 너무 많이 그리지 않았는지.
+       결과는 통과 / 다시 해 보기로만 알려 주고 점수 숫자는 보이지 않는다. 기준값은 kids-lab 따라 쓰기와 같다. */
+    score() {
+      if (!this.drawn.length) return null;
+      let uAll = [];
+      this.drawn.forEach(st => { uAll = uAll.concat(this.resample(st, 2)); });
+      if (uAll.length < 2) return null;
+      const tS2 = this.strokes.map(st => this.resample(st, 2));
+      const tAll = [].concat(...tS2);
+      let on = 0;
+      uAll.forEach(pt => { if (this.near(pt, tAll, this.TOL_ON)) on++; });
+      let covered = 0, total = 0, minStroke = 1;
+      this.missed = [];
+      tS2.forEach(st => {
+        let c = 0;
+        st.forEach(pt => { if (this.near(pt, uAll, this.TOL_COVER)) c++; else this.missed.push(pt); });
+        covered += c; total += st.length; minStroke = Math.min(minStroke, c / st.length);
+      });
+      // 획 순서: 어겨도 통과는 되고 칭찬 문구만 달라진다
+      const uS = this.drawn.map(st => this.resample(st, 2)), seq = [];
+      tS2.forEach(st => {
+        let best = -1, bestC = 0;
+        uS.forEach((us, ui) => {
+          let c = 0; st.forEach(pt => { if (this.near(pt, us, this.TOL_COVER)) c++; });
+          c /= st.length; if (c > bestC) { bestC = c; best = ui; }
+        });
+        seq.push(bestC >= 0.6 ? best : -1);
+      });
+      let inOrder = true;
+      for (let i = 1; i < seq.length; i++) if (seq[i] >= 0 && seq[i - 1] >= 0 && seq[i] < seq[i - 1]) inOrder = false;
+      const box = a => a.reduce((r, p) => [Math.min(r[0], p[0]), Math.min(r[1], p[1]), Math.max(r[2], p[0]), Math.max(r[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
+      const ub = box(uAll), gb = box(tAll);
+      const lenOf = arr => arr.reduce((L, st) => L + this.pathLen(st), 0);
+      return {
+        on: on / uAll.length, covered: covered / total, minStroke, inOrder,
+        ratio: lenOf(this.drawn) / Math.max(1, lenOf(this.strokes)),
+        spill: Math.max(gb[0] - ub[0], gb[1] - ub[1], ub[2] - gb[2], ub[3] - gb[3]),
+      };
+    },
+    showMissed() {
+      if (!this.missed.length) return;
+      this.drawFree();
+      clearTimeout(this.missTimer);
+      this.missTimer = setTimeout(() => { this.missed = []; this.drawInk(); }, 2200);
+    },
+    retry(msg, missed) {
+      NB.sfx.soft(); this.tipMsg(msg); this.bud.say(msg);
+      if (missed) this.showMissed(); else this.missed = [];
+    },
+    check() {
+      if (this.finished) return;
+      if (this.playing) this.stopDemo(true);
+      const s = this.score();
+      if (!s) { this.retry('먼저 글자를 써 보세요.'); return; }
+      const ok = s.minStroke >= 0.4 && s.covered >= 0.6 && s.on >= 0.7 && s.ratio <= 2.8 && s.spill <= 18;
+      const great = s.minStroke >= 0.8 && s.covered >= 0.88 && s.on >= 0.85 && s.ratio <= 2.2 && s.spill <= 10 && s.inOrder;
+      if (great) { this.missed = []; this.finishChar('아주 잘 썼어요! 혼자서도 척척이네요.'); }
+      else if (ok) { this.missed = []; this.finishChar(s.inOrder ? '혼자서 잘 썼어요!' : '잘 썼어요! 다음엔 번호 순서대로 써 봐요.'); }
+      else if (s.spill > 18) this.retry('칸 밖으로 크게 그렸어요. 회색 글자만 써 봐요.');
+      else if (s.minStroke < 0.4 && s.on >= 0.5 && s.covered >= 0.45) this.retry('조금 옆으로 치우쳤어요. 빨간 점을 지나가 봐요.', true);
+      else if (s.minStroke < 0.4) this.retry('빠뜨린 곳이 있어요. 빨간 점을 지나가 봐요.', true);
+      else if (s.ratio > 2.8) this.retry('너무 많이 그렸어요. 회색 글자만 써 봐요.');
+      else if (s.on < 0.7) this.retry('회색 글자 안쪽으로 써 봐요.');
+      else this.retry('끝까지 다 써 볼까요?', true);
+    },
+    setMode(m) {
+      this.mode = m;
+      try { localStorage.setItem('nblocks.traceMode', m); } catch (e) { /* 저장 불가 */ }
+      $('wMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+      $('wCheck').hidden = m !== 'free';
+      $('wMeterBox').style.visibility = m === 'free' ? 'hidden' : '';
+      $('wInk').setAttribute('aria-label', m === 'free' ? '본보기를 보고 혼자 글자를 쓰는 곳' : '손가락으로 글자를 따라 쓰는 곳');
     },
     meter() {
       const tot = this.sLen.reduce((s, v) => s + v, 0) || 1;
@@ -444,15 +559,15 @@
       } else this.finishChar();
       this.meter(); this.drawInk();
     },
-    finishChar() {
-      this.finished = true;
+    finishChar(msg) {
+      this.finished = true; this.drawInk();
       $('wOk').classList.add('on'); this.tipMsg('');
       NB.sfx.chime(); NB.stat('abc.write'); NB.burstAt($('wPad'), 16);
       const S = NB.state; S.written = S.written || [];
       const id = (this.up ? 'U' : 'l') + this.ch;
       if (!S.written.includes(id)) { S.written.push(id); NB.save(); }
       const k = document.querySelector(`#wKeys .key[data-ch="${this.ch}"]`); if (k) k.classList.add('done');
-      const pr = ['끝까지 따라 썼어요!', '획 순서대로 잘 썼어요!', '손가락이 글자 길을 잘 찾았어요!', '한 획 한 획 정성껏 썼네요!'][Math.floor(Math.random() * 4)];
+      const pr = msg || ['끝까지 따라 썼어요!', '획 순서대로 잘 썼어요!', '손가락이 글자 길을 잘 찾았어요!', '한 획 한 획 정성껏 썼네요!'][Math.floor(Math.random() * 4)];
       this.bud.say(pr, false);
       NB.speak([{ text: L(this.ch), lang: 'en', rate: .85 }, { text: pr, lang: 'ko' }], 'ko');
       const tok = this.token;
@@ -467,11 +582,11 @@
     stopDemo(silent) {
       clearInterval(this.demoTimer); clearTimeout(this.demoNext); clearTimeout(this.autoDemo);
       this.demoTimer = this.demoNext = this.autoDemo = null;
-      if (this.playing) { this.playing = false; if (!silent) this.tipMsg('빨간 점에서 시작해 따라가요'); this.drawInk(); }
+      if (this.playing) { this.playing = false; if (!silent) this.tipMsg(this.guided() ? '빨간 점에서 시작해 따라가요' : '이제 혼자 써 봐요'); this.drawInk(); }
     },
     demo() {
       if (this.playing || this.finished) return;
-      this.playing = true; this.si = 0; this.prog = 0; this.active = false; this.meter();
+      this.playing = true; this.si = 0; this.prog = 0; this.active = false; this.drawn = []; this.missed = []; this.meter();
       const c = this.ictx(), z = this.size;
       c.clearRect(0, 0, z, z);
       let k = 0;
@@ -503,7 +618,7 @@
     tick(t) {
       if (active() !== 'write') { this.raf = 0; return; }
       this.pulse = (Math.sin(t / 220) + 1) / 2;
-      if (!this.finished && !this.playing) this.drawInk();
+      if (this.guided() && !this.finished && !this.playing) this.drawInk();
       this.raf = requestAnimationFrame(tt => this.tick(tt));
     },
     show(ch, talk = true) {
@@ -515,18 +630,20 @@
       this.tS = this.strokes.map(st => this.resample(st, 1));
       this.sLen = this.strokes.map(st => this.pathLen(st));
       this.si = 0; this.prog = 0; this.active = false; this.lastPt = null; this.finished = false; this.offSince = 0;
+      this.drawn = []; this.cur = null; this.missed = []; clearTimeout(this.missTimer);
       $('wOk').classList.remove('on');
       document.querySelectorAll('#wKeys .key').forEach(k => k.setAttribute('aria-current', k.dataset.ch === ch));
       const k = document.querySelector(`#wKeys .key[data-ch="${ch}"]`); if (k) k.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
       this.resize(); this.meter();
-      this.tipMsg('빨간 점에서 시작해 따라가요');
+      const how = this.guided() ? '빨간 점부터 따라 써 봐요.' : '회색 글자를 보고 혼자 써 봐요.';
+      this.tipMsg(this.guided() ? '빨간 점에서 시작해 따라가요' : '번호 순서대로 쓰고 ‘다 썼어요’를 눌러요');
       if (talk) {
         const kind = this.up ? '대문자' : '소문자';
-        this.bud.say(`${kind} ${this.up ? this.ch.toUpperCase() : this.ch}, 빨간 점부터 따라 써 봐요.`, false);
-        NB.speak([{ text: kind, lang: 'ko' }, { text: L(this.ch), lang: 'en', rate: .85 }, { text: '빨간 점부터 따라 써 봐요.', lang: 'ko' }], 'ko');
+        this.bud.say(`${kind} ${this.up ? this.ch.toUpperCase() : this.ch}, ${how}`, false);
+        NB.speak([{ text: kind, lang: 'ko' }, { text: L(this.ch), lang: 'en', rate: .85 }, { text: how, lang: 'ko' }], 'ko');
       }
       // 처음 보는 글자는 획 순서를 한 번 보여 준다
-      this.autoDemo = setTimeout(() => { if (active() === 'write' && !this.down && this.si === 0 && this.prog === 0) this.demo(); }, 1600);
+      this.autoDemo = setTimeout(() => { if (active() === 'write' && !this.down && this.si === 0 && this.prog === 0 && !this.drawn.length) this.demo(); }, 1600);
       if (!this.raf) this.raf = requestAnimationFrame(t => this.tick(t));
     },
     next() { const i = ABC.indexOf(this.ch); this.show(ABC[(i + 1) % 26]); },
@@ -558,16 +675,27 @@
         b.setAttribute('aria-pressed', (b.dataset.case === 'up') === this.up);
         b.addEventListener('click', () => this.setCase(b.dataset.case === 'up'));
       });
+      $('wMode').querySelector('[data-mode=guide]').innerHTML = I('pencil') + '따라 쓰기';
+      $('wMode').querySelector('[data-mode=free]').innerHTML = I('words') + '혼자 써 보기';
+      $('wMode').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.mode === this.mode) return;
+        NB.sfx.tap(); this.setMode(b.dataset.mode); this.show(this.ch);
+      }));
+      $('wCheck').innerHTML = I('check') + '다 썼어요';
+      $('wCheck').addEventListener('click', () => { NB.sfx.tap(); this.check(); });
+      this.setMode(this.mode);
       $('wHear').innerHTML = I('sound') + '듣기';
       $('wShow').innerHTML = I('eye') + '보여 줘';
-      $('wClear').innerHTML = I('again') + '처음부터';
+      $('wClear').innerHTML = I('erase') + '지우기';
       $('wNext').innerHTML = '다음' + I('next');
-      $('wOk').innerHTML = I('check') + '다 썼어요!';
+      $('wOk').innerHTML = I('check') + '잘 썼어요!';
       $('wHear').addEventListener('click', () => NB.speak([{ text: L(this.ch), lang: 'en', rate: .85 }, { text: `${this.ch.toUpperCase()} is for ${LETTERS[this.ch][0]}.`, lang: 'en' }], 'en'));
       $('wShow').addEventListener('click', () => { NB.sfx.tap(); this.demo(); });
       $('wClear').addEventListener('click', () => {
         this.stopDemo(true); this.si = 0; this.prog = 0; this.active = false; this.lastPt = null; this.finished = false;
-        $('wOk').classList.remove('on'); this.tipMsg('처음부터 다시 써 봐요'); this.meter(); this.drawInk(); NB.sfx.down();
+        this.drawn = []; this.missed = []; clearTimeout(this.missTimer);
+        this.token = (this.token || 0) + 1;   // 다 쓴 뒤 지웠으면 다음 글자로 넘기지 않음
+        $('wOk').classList.remove('on'); this.tipMsg(this.guided() ? '처음부터 다시 써 봐요' : '다시 써 봐요'); this.meter(); this.drawInk(); NB.sfx.down();
       });
       $('wNext').addEventListener('click', () => { NB.sfx.tap(); this.next(); });
       const cv = $('wInk');
@@ -576,6 +704,10 @@
         this.down = true; cv.setPointerCapture(e.pointerId);
         if (this.finished) return;
         const p = this.pos(e);
+        if (!this.guided()) {
+          this.missed = []; clearTimeout(this.missTimer);
+          this.cur = [p]; this.drawn.push(this.cur); this.tipMsg(''); this.drawFree(); return;
+        }
         if (this.dist(p, this.tip()) <= this.START_TOL) {
           this.active = true; this.lastPt = p; this.offSince = 0; this.tipMsg('');
           if (this.sLen[this.si] < 6) { this.completeStroke(); return; }   // 점(i, j)은 짚기만 하면 끝
@@ -588,6 +720,7 @@
       cv.addEventListener('pointermove', e => {
         if (!this.down || this.finished) return;
         const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+        if (!this.guided()) { if (this.cur) { evs.forEach(ev => this.cur.push(this.pos(ev))); this.drawFree(); } return; }
         for (const ev of evs) {
           const p = this.pos(ev);
           // 한 획을 끝내고 손을 떼지 않은 채 다음 시작점으로 가도 이어서 쓴다
@@ -601,13 +734,13 @@
         }
       });
       const up = () => {
-        this.down = false;
+        this.down = false; this.cur = null;
         this.active = false; this.lastPt = null;
-        if (!this.finished && this.prog > 0) this.tipMsg('멈춘 곳에서 이어서 써요');
+        if (this.guided() && !this.finished && this.prog > 0) this.tipMsg('멈춘 곳에서 이어서 써요');
       };
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
       let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (active() === 'write') this.resize(); }, 120); });
-      window.__nbWrite = () => ({ ch: this.ch, up: this.up, si: this.si, prog: this.prog, n: this.tS.map(t => t.length), finished: this.finished });   // 검사용
+      window.__nbWrite = () => ({ ch: this.ch, up: this.up, si: this.si, prog: this.prog, n: this.tS.map(t => t.length), finished: this.finished, mode: this.mode, drawn: this.drawn.length, missed: this.missed.length });   // 검사용
     }
   };
 
