@@ -4,8 +4,8 @@ window.NB = (() => {
   const CFG = Object.assign({ PRICE_TEXT: '', PAYMENT_URL: '', CONTACT_URL: '', CODE_SALT: '', CODE_HASHES: [] }, window.NB_CONFIG || {});
   const FREE_MAX_NUM = 20;
   const C = {
-    ink: '#1E2A47', blue: '#3B66F5', blueD: '#2F55D4', navy: '#2440A8', navyD: '#1B3185',
-    coral: '#FF8A65', coralD: '#E8694A', sun: '#FFC94A', sunD: '#E6A700', cheek: '#FF8A8A',
+    ink: '#242A39', blue: '#537DDB', blueD: '#375EB5', navy: '#304D8C', navyD: '#243D74',
+    coral: '#EC8A67', coralD: '#D57051', sun: '#F9C965', sunD: '#DBA751', cheek: '#E9A2A3',
   };
 
   /* ================= 저장 ================= */
@@ -146,19 +146,19 @@ window.NB = (() => {
      큐비 1마리 = 1. 10마리가 모이면 남색 '큐비 기차' = 10 */
   const ACC = {
     crown: `<path d="M10 3 12.5-5.5 17-.5 20-7.5 23-.5 27.5-5.5 30 3z" fill="${C.sun}"/><circle cx="20" cy="-1.5" r="1.6" fill="#fff"/>`,
-    party: '<path d="M14 4 20-12 26 4z" fill="#F472B6"/><path d="M16.5-1.5h7M18-6h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="20" cy="-12" r="2.4" fill="#FFC94A"/>',
-    bow: '<path d="M20 3 11-3v12zm0 0 9-6v12z" fill="#FF6B8B"/><circle cx="20" cy="3" r="2.6" fill="#E0456A"/>',
-    sprout: '<path d="M20 3V-5" stroke="#22A06B" stroke-width="2" stroke-linecap="round"/><path d="M20-4c-6-6-11-1.5-9 .5 3 2 7 1 9-.5zm0-1c5-7 11-3 9 0-2 3-7 2-9 0z" fill="#3CC48A"/>',
+    party: '<path d="M14 4 20-12 26 4z" fill="#E37EB1"/><path d="M16.5-1.5h7M18-6h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="20" cy="-12" r="2.4" fill="#F9C965"/>',
+    bow: '<path d="M20 3 11-3v12zm0 0 9-6v12z" fill="#EB7A8F"/><circle cx="20" cy="3" r="2.6" fill="#D26478"/>',
+    sprout: '<path d="M20 3V-5" stroke="#36A275" stroke-width="2" stroke-linecap="round"/><path d="M20-4c-6-6-11-1.5-9 .5 3 2 7 1 9-.5zm0-1c5-7 11-3 9 0-2 3-7 2-9 0z" fill="#5EBC8F"/>',
     glasses: `<g fill="none" stroke="${C.ink}" stroke-width="1.6"><circle cx="14" cy="18" r="6.4"/><circle cx="26" cy="18" r="6.4"/><path d="M20.4 18h-.8"/></g>`,
-    antenna: '<path d="M20 3V-6" stroke="#5A6480" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="-7" r="3" fill="#FF6B6B"/>',
+    antenna: '<path d="M20 3V-6" stroke="#5D6372" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="-7" r="3" fill="#EC7B78"/>',
     star: `<path d="m20-12 2.4 5.2 5.6.7-4.1 3.8 1.1 5.6L20 .5l-5 2.8 1.1-5.6-4.1-3.8 5.6-.7z" fill="${C.sun}"/>`,
-    flower: '<g transform="translate(30 2)"><circle cy="-5" r="3.4" fill="#FFB3C7"/><circle cx="4.8" cy="-1.5" r="3.4" fill="#FFB3C7"/><circle cx="3" cy="4" r="3.4" fill="#FFB3C7"/><circle cx="-3" cy="4" r="3.4" fill="#FFB3C7"/><circle cx="-4.8" cy="-1.5" r="3.4" fill="#FFB3C7"/><circle r="2.6" fill="#FFC94A"/></g>',
-    chef: '<path d="M11 5V-1c-5-1-5-9 1-8 1-5 8-6 9-1 3-4 10-2 8 3 5 1 4 7 0 6v6z" fill="#fff"/><path d="M11 3h18" stroke="#EAE1D2" stroke-width="1.4"/>',
-    phones: '<path d="M4.5 19C4.5 2 35.5 2 35.5 19" stroke="#5A6480" stroke-width="3" fill="none"/><rect x=".5" y="14" width="7" height="12" rx="3.5" fill="#FF6B6B"/><rect x="32.5" y="14" width="7" height="12" rx="3.5" fill="#FF6B6B"/>',
-    heart: '<path d="M20 5c-6-5-9-10-5-13 2.5-1.5 4.4 0 5 1.5.6-1.5 2.5-3 5-1.5 4 3 1 8-5 13z" fill="#FF6B8B"/>',
-    wizard: '<path d="M8 5 22-16 32 5z" fill="#5B5BD6"/><path d="M5 5h30" stroke="#5B5BD6" stroke-width="3" stroke-linecap="round"/><circle cx="22" cy="-5" r="1.6" fill="#FFC94A"/><circle cx="17" cy="0" r="1.2" fill="#FFC94A"/>',
-    cap: '<path d="M7 6C7-6 33-6 33 6z" fill="#22A06B"/><path d="M27 5l13 2-13 1.5z" fill="#17784F"/>',
-    nightcap: '<path d="M8 6c2-13 16-17 28-9-6 0-10 2-6 9z" fill="#8FB0FF"/><circle cx="37" cy="-3" r="3" fill="#fff"/>',
+    flower: '<g transform="translate(30 2)"><circle cy="-5" r="3.4" fill="#E8ADBD"/><circle cx="4.8" cy="-1.5" r="3.4" fill="#E8ADBD"/><circle cx="3" cy="4" r="3.4" fill="#E8ADBD"/><circle cx="-3" cy="4" r="3.4" fill="#E8ADBD"/><circle cx="-4.8" cy="-1.5" r="3.4" fill="#E8ADBD"/><circle r="2.6" fill="#F9C965"/></g>',
+    chef: '<path d="M11 5V-1c-5-1-5-9 1-8 1-5 8-6 9-1 3-4 10-2 8 3 5 1 4 7 0 6v6z" fill="#fff"/><path d="M11 3h18" stroke="#E5E3DD" stroke-width="1.4"/>',
+    phones: '<path d="M4.5 19C4.5 2 35.5 2 35.5 19" stroke="#5D6372" stroke-width="3" fill="none"/><rect x=".5" y="14" width="7" height="12" rx="3.5" fill="#EC7B78"/><rect x="32.5" y="14" width="7" height="12" rx="3.5" fill="#EC7B78"/>',
+    heart: '<path d="M20 5c-6-5-9-10-5-13 2.5-1.5 4.4 0 5 1.5.6-1.5 2.5-3 5-1.5 4 3 1 8-5 13z" fill="#EB7A8F"/>',
+    wizard: '<path d="M8 5 22-16 32 5z" fill="#696FCB"/><path d="M5 5h30" stroke="#696FCB" stroke-width="3" stroke-linecap="round"/><circle cx="22" cy="-5" r="1.6" fill="#F9C965"/><circle cx="17" cy="0" r="1.2" fill="#F9C965"/>',
+    cap: '<path d="M7 6C7-6 33-6 33 6z" fill="#36A275"/><path d="M27 5l13 2-13 1.5z" fill="#227452"/>',
+    nightcap: '<path d="M8 6c2-13 16-17 28-9-6 0-10 2-6 9z" fill="#92B2EB"/><circle cx="37" cy="-3" r="3" fill="#fff"/>',
   };
 
   function shade(hex, k) {   // 색을 k(음수=어둡게) 만큼 섞기
@@ -177,7 +177,7 @@ window.NB = (() => {
     const delay = (o.delay != null ? o.delay : Math.random() * 4).toFixed(2);
     if (o.ghost) {
       return `<svg class="cubie ${o.cls || ''}" viewBox="0 ${top} 40 ${h}" width="${size}" height="${size * h / 40}" aria-hidden="true">` +
-        `<rect x="3" y="3" width="34" height="34" rx="10" fill="none" stroke="#D9CFBF" stroke-width="2" stroke-dasharray="4 3.5"/></svg>`;
+        `<rect x="3" y="3" width="34" height="34" rx="10" fill="none" stroke="#D4D1CA" stroke-width="2" stroke-dasharray="4 3.5"/></svg>`;
     }
     if (o.mini) {   // 수 세기 화면: 얼굴 장식을 줄여 개수에 집중
       return `<svg class="cubie ${o.cls || ''}" viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true">` +
@@ -222,8 +222,8 @@ window.NB = (() => {
     const txt = String(letter), fs = txt.length > 1 ? 17 : 22;
     return `<svg class="bean ${o.cls || ''}" viewBox="0 -2 60 74" width="${size}" height="${size * 74 / 60}" style="--d:${delay}s" aria-hidden="true">` +
       `<rect x="14" y="67" width="32" height="4" rx="2" fill="${C.ink}" opacity=".12"/>` +
-      `<path d="M31 11V5" stroke="#22A06B" stroke-width="2.2" stroke-linecap="round"/>` +
-      `<path d="M31 6c-5-6-10-2-8.5 0 2.5 2 6 1.5 8.5 0zm0-.5c4.5-6.5 10-3 8.5 0-2 2.5-6 2-8.5 0z" fill="#3CC48A"/>` +
+      `<path d="M31 11V5" stroke="#36A275" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<path d="M31 6c-5-6-10-2-8.5 0 2.5 2 6 1.5 8.5 0zm0-.5c4.5-6.5 10-3 8.5 0-2 2.5-6 2-8.5 0z" fill="#5EBC8F"/>` +
       `<path d="M31 10c14 0 23 11 23 26 0 17-9 30-24 30S6 57 6 44c0-7 3-9 5-13 3-6 2-21 20-21z" fill="${d}"/>` +
       `<path d="M31 10c14 0 23 11 23 25 0 15-9 26-24 26S6 53 6 41c0-6 3-8 5-12 3-6 2-19 20-19z" fill="${c}"/>` +
       `<path d="M18 20c3-4 7-5.5 11-5.5" stroke="#fff" stroke-width="3" opacity=".35" fill="none" stroke-linecap="round"/>` +
@@ -240,31 +240,31 @@ window.NB = (() => {
   const STICKERS = [
     { id: 'c01', name: '꼬마 큐비', t: 'cubie', o: {} },
     { id: 'c02', name: '왕관 큐비', t: 'cubie', o: { acc: 'crown' } },
-    { id: 'c03', name: '졸린 큐비', t: 'cubie', o: { mood: 'sleepy', acc: 'nightcap', color: '#6C8CFF' } },
-    { id: 'c04', name: '깜짝 큐비', t: 'cubie', o: { mood: 'wow', color: '#FF8A65' } },
-    { id: 'c05', name: '파티 큐비', t: 'cubie', o: { acc: 'party', color: '#2BB3A3' } },
-    { id: 'c06', name: '리본 큐비', t: 'cubie', o: { acc: 'bow', color: '#F28CB1' } },
-    { id: 'c07', name: '새싹 큐비', t: 'cubie', o: { acc: 'sprout', color: '#34B37A' } },
-    { id: 'c08', name: '박사 큐비', t: 'cubie', o: { acc: 'glasses', color: '#8B7CF6' } },
-    { id: 'c09', name: '우주 큐비', t: 'cubie', o: { acc: 'antenna', color: '#5B5BD6' }, p: 1 },
-    { id: 'c10', name: '반짝 큐비', t: 'cubie', o: { acc: 'star', color: '#F4B740' }, p: 1 },
-    { id: 'c11', name: '꽃 큐비', t: 'cubie', o: { acc: 'flower', color: '#FF7F9E' }, p: 1 },
-    { id: 'c12', name: '요리사 큐비', t: 'cubie', o: { acc: 'chef', color: '#F29A52' }, p: 1 },
-    { id: 'c13', name: '음악 큐비', t: 'cubie', o: { acc: 'phones', color: '#2BB3A3' }, p: 1 },
-    { id: 'c14', name: '사랑 큐비', t: 'cubie', o: { acc: 'heart', color: '#E5484D' }, p: 1 },
-    { id: 'c15', name: '마법사 큐비', t: 'cubie', o: { acc: 'wizard', color: '#8B7CF6' }, p: 1 },
-    { id: 'c16', name: '탐험가 큐비', t: 'cubie', o: { acc: 'cap', color: '#8DBF3F' }, p: 1 },
-    { id: 'c17', name: '눈송이 큐비', t: 'cubie', o: { mood: 'wow', color: '#A9C1E8' }, p: 1 },
-    { id: 'c18', name: '로봇 큐비', t: 'cubie', o: { acc: 'antenna', color: '#8C93A8' }, p: 1 },
+    { id: 'c03', name: '졸린 큐비', t: 'cubie', o: { mood: 'sleepy', acc: 'nightcap', color: '#7B95DD' } },
+    { id: 'c04', name: '깜짝 큐비', t: 'cubie', o: { mood: 'wow', color: '#EC8A67' } },
+    { id: 'c05', name: '파티 큐비', t: 'cubie', o: { acc: 'party', color: '#55AFA2' } },
+    { id: 'c06', name: '리본 큐비', t: 'cubie', o: { acc: 'bow', color: '#E091AC' } },
+    { id: 'c07', name: '새싹 큐비', t: 'cubie', o: { acc: 'sprout', color: '#58AF83' } },
+    { id: 'c08', name: '박사 큐비', t: 'cubie', o: { acc: 'glasses', color: '#8E86E4' } },
+    { id: 'c09', name: '우주 큐비', t: 'cubie', o: { acc: 'antenna', color: '#696FCB' }, p: 1 },
+    { id: 'c10', name: '반짝 큐비', t: 'cubie', o: { acc: 'star', color: '#EBBC69' }, p: 1 },
+    { id: 'c11', name: '꽃 큐비', t: 'cubie', o: { acc: 'flower', color: '#EB889E' }, p: 1 },
+    { id: 'c12', name: '요리사 큐비', t: 'cubie', o: { acc: 'chef', color: '#E09C67' }, p: 1 },
+    { id: 'c13', name: '음악 큐비', t: 'cubie', o: { acc: 'phones', color: '#55AFA2' }, p: 1 },
+    { id: 'c14', name: '사랑 큐비', t: 'cubie', o: { acc: 'heart', color: '#CA5551' }, p: 1 },
+    { id: 'c15', name: '마법사 큐비', t: 'cubie', o: { acc: 'wizard', color: '#8E86E4' }, p: 1 },
+    { id: 'c16', name: '탐험가 큐비', t: 'cubie', o: { acc: 'cap', color: '#91B85C' }, p: 1 },
+    { id: 'c17', name: '눈송이 큐비', t: 'cubie', o: { mood: 'wow', color: '#AABFDE' }, p: 1 },
+    { id: 'c18', name: '로봇 큐비', t: 'cubie', o: { acc: 'antenna', color: '#8D929E' }, p: 1 },
     { id: 'c19', name: '기차장 큐비', t: 'cubie', o: { acc: 'crown', color: C.navy, shade: C.navyD }, p: 1 },
-    { id: 'c20', name: '잠꾸러기 왕', t: 'cubie', o: { acc: 'crown', mood: 'sleepy', color: '#F4B740' }, p: 1 },
+    { id: 'c20', name: '잠꾸러기 왕', t: 'cubie', o: { acc: 'crown', mood: 'sleepy', color: '#EBBC69' }, p: 1 },
     ...'abcdefghijklmnopqrstuvwxyz'.split('').map((ch, i) => ({
       id: 'l' + ch, name: `글자콩 ${ch.toUpperCase()}`, t: 'bean', ch: ch.toUpperCase() + ch, p: i >= 5 ? 1 : 0,
     })),
   ];
   function stickerSVG(s, size = 72, ghost = false) {
     if (s.t === 'cubie') return cubie(Object.assign({}, s.o, { size, ghost }));
-    if (ghost) return `<svg viewBox="0 -2 60 74" width="${size}" height="${size * 74 / 60}" aria-hidden="true"><path d="M31 10c14 0 23 11 23 25 0 15-9 26-24 26S6 53 6 41c0-6 3-8 5-12 3-6 2-19 20-19z" fill="none" stroke="#D9CFBF" stroke-width="2" stroke-dasharray="4 3.5"/></svg>`;
+    if (ghost) return `<svg viewBox="0 -2 60 74" width="${size}" height="${size * 74 / 60}" aria-hidden="true"><path d="M31 10c14 0 23 11 23 25 0 15-9 26-24 26S6 53 6 41c0-6 3-8 5-12 3-6 2-19 20-19z" fill="none" stroke="#D4D1CA" stroke-width="2" stroke-dasharray="4 3.5"/></svg>`;
     return bean(s.ch, { size });
   }
 
@@ -288,7 +288,7 @@ window.NB = (() => {
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cx = x != null ? x : innerWidth / 2, cy = y != null ? y : innerHeight / 3;
-    const cols = [C.sun, C.blue, C.coral, '#3CC48A', '#8B7CF6'];
+    const cols = [C.sun, C.blue, C.coral, '#5EBC8F', '#8E86E4'];
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 7;
       parts.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4, r: 5 + Math.random() * 5, star: i % 3 === 0,
@@ -358,7 +358,7 @@ window.NB = (() => {
       const start = Number(sessionStorage.getItem(K)), shown = Number(sessionStorage.getItem('nblocks.break') || 0);
       if (Date.now() - start > 15 * 60e3 * (shown + 1) && !document.querySelector('.nb-modal')) {
         sessionStorage.setItem('nblocks.break', String(shown + 1));
-        const m = modal(`<div style="text-align:center"><div class="breathe" style="display:inline-block">${cubie({ size: 110, mood: 'sleepy', acc: 'nightcap', color: '#6C8CFF' })}</div>
+        const m = modal(`<div style="text-align:center"><div class="breathe" style="display:inline-block">${cubie({ size: 110, mood: 'sleepy', acc: 'nightcap', color: '#7B95DD' })}</div>
           <h3 style="margin-top:10px">잠깐 쉬어 갈까요?</h3><p class="muted">먼 곳을 바라보며 천천히 열까지 세어 봐요.</p>
           <div class="row" style="justify-content:center"><button class="btn big" data-close>더 놀래요</button><a class="btn big primary" href="./">쉬러 가기</a></div></div>`);
         say('잠깐 쉬어 갈까요? 먼 곳을 바라보며 천천히 열까지 세어 봐요.');

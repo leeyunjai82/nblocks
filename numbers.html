@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>숫자 · nblocks</title>
 <meta name="description" content="큐비를 쌓으며 수와 자릿값, 덧셈·뺄셈을 익혀요">
-<meta name="theme-color" content="#FBF6EE">
+<meta name="theme-color" content="#F8F7F4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/core.css">
@@ -28,21 +28,21 @@
     background:var(--sunk); border-radius:var(--r-lg); padding:40px 20px 52px;
     display:flex; align-items:flex-end; gap:16px; overflow-x:auto;
   }
-  .stage::after{content:""; position:absolute; left:20px; right:20px; bottom:40px; height:3px; border-radius:2px; background:#E2D7C4}
+  .stage::after{content:""; position:absolute; left:20px; right:20px; bottom:40px; height:3px; border-radius:2px; background:#E1DED7}
   .grp{display:flex; align-items:flex-end; gap:10px}
-  .grp + .grp{margin-left:10px; padding-left:22px; border-left:2px dashed #E2D7C4}
+  .grp + .grp{margin-left:10px; padding-left:22px; border-left:2px dashed #E1DED7}
   #cStage > div{min-width:132px; display:flex; flex-direction:column; align-items:center}
-  #cStage > div + div{margin-left:24px; padding-left:24px; border-left:2px dashed #E2D7C4}
+  #cStage > div + div{margin-left:24px; padding-left:24px; border-left:2px dashed #E1DED7}
   .col{display:flex; flex-direction:column-reverse; gap:2px; position:relative}
   .col .cubie{width:var(--cube); height:var(--cube)}
-  .train{padding:3px; border-radius:12px; background:rgb(36 64 168/.12)}
+  .train{padding:3px; border-radius:12px; background:rgb(48 77 140/.12)}
   .tag{position:absolute; left:50%; transform:translateX(-50%); bottom:-36px; font:700 17px var(--f-ui); white-space:nowrap}
   .train .tag{color:var(--navy)} .ones .tag{color:var(--blue-t)}
-  .train.gone{background:transparent; outline:2px dashed #D9CFBF; outline-offset:-1px}
+  .train.gone{background:transparent; outline:2px dashed #D4D1CA; outline-offset:-1px}
   .train.gone .tag,.ones.gone .tag{color:var(--ink-3)}
   .glabel{text-align:center; font:700 16px var(--f-ui); color:var(--ink-2); margin-top:42px}
   .empty{margin:auto; color:var(--ink-3); font:600 20px var(--f-head); align-self:center}
-  .hl .cubie{filter:brightness(1.15) drop-shadow(0 0 6px rgb(255 201 74/.9))}
+  .hl .cubie{filter:brightness(1.15) drop-shadow(0 0 6px rgb(249 201 101/.9))}
   .merge{animation:merge .7s var(--e-spring)}
   @keyframes merge{0%{transform:scale(.6,1.2); opacity:.3} 100%{transform:none; opacity:1}}
 
@@ -69,7 +69,7 @@
   .choices .btn.faded{opacity:.25; pointer-events:none}
   .goal{display:none; align-items:center; gap:10px; background:var(--sun-tint); border-radius:var(--r-md); padding:10px 16px; font:700 20px var(--f-ui)}
   .goal.on{display:flex} .goal.done{background:var(--ok-tint); color:var(--ok-t)}
-  .goal .ico{color:#E6A700}
+  .goal .ico{color:#DBA751}
   .lock{display:inline-flex; align-items:center; gap:4px; color:var(--ink-3); font-size:14px}
   .lock .ico{width:16px; height:16px}
 

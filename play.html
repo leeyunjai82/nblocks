@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>풍선 · nblocks</title>
 <meta name="description" content="떠오르는 풍선 중에서 맞는 숫자와 글자를 찾아 터뜨려요">
-<meta name="theme-color" content="#FBF6EE">
+<meta name="theme-color" content="#F8F7F4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/core.css">
@@ -27,15 +27,15 @@
   .prompt{display:flex; align-items:center; gap:16px; min-height:100px; flex:1}
   .prompt .target{display:flex; align-items:flex-end; gap:4px; background:var(--sunk); border-radius:var(--r-md); padding:10px 14px}
   .prompt .col{display:flex; flex-direction:column-reverse; gap:2px}
-  .prompt .train{padding:2px; border-radius:8px; background:rgb(36 64 168/.12)}
+  .prompt .train{padding:2px; border-radius:8px; background:rgb(48 77 140/.12)}
   .prompt .say{font:700 20px var(--f-ui); color:var(--ink-2)}
   .score{display:flex; align-items:center; gap:8px; font:700 34px var(--f-head); background:var(--sun-tint); border-radius:var(--r-pill); padding:4px 18px}
-  .score .ico{width:30px; height:30px; color:#E6A700}
+  .score .ico{width:30px; height:30px; color:#DBA751}
   .time{font:700 26px var(--f-head); color:var(--ink-2); min-width:60px; text-align:center}
 
   .sky{
     position:relative; height:min(64vh,600px); margin-top:14px; border-radius:var(--r-lg); overflow:hidden; touch-action:manipulation; user-select:none;
-    background:linear-gradient(180deg,#CFE3FF 0%,#E8F1FF 55%,#FBF6EE 100%);
+    background:linear-gradient(180deg,#D6E7F8 0%,#EBF3FC 55%,#F8F7F4 100%);
   }
   .cloud{position:absolute; height:34px; background:#fff; border-radius:999px; opacity:.9}
   .cloud::before,.cloud::after{content:""; position:absolute; background:#fff; border-radius:50%}
@@ -48,7 +48,7 @@
   .balloon.popped{animation:popb .26s var(--e-out) forwards; pointer-events:none}
   @keyframes popb{100%{opacity:0; filter:blur(2px)}}
   .balloon.no .lab{animation:shake .3s ease}
-  .done{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; background:rgb(251 246 238/.75); backdrop-filter:blur(3px)}
+  .done{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; background:rgb(248 247 244/.75); backdrop-filter:blur(3px)}
   .done h2{margin:0; font-size:40px}
   @media (max-width:640px){ .pick{grid-template-columns:1fr} .pick button{min-height:140px} .balloon{width:100px; height:142px} .balloon .lab{font-size:40px; top:26px} }
 </style>
@@ -98,7 +98,7 @@
   const $ = id => document.getElementById(id);
   const I = NB.icon;
   const ABC = 'abcdefghijklmnopqrstuvwxyz'.split('');
-  const PALETTE = [['#3B66F5', '#2F55D4'], ['#FF8A65', '#E8694A'], ['#2BB3A3', '#1F8F82'], ['#8B7CF6', '#6E5FE0'], ['#F28CB1', '#DA6E95'], ['#34B37A', '#26935F']];
+  const PALETTE = [['#537DDB', '#375EB5'], ['#EC8A67', '#D57051'], ['#55AFA2', '#4A9489'], ['#8E86E4', '#7873D1'], ['#E091AC', '#CF7B97'], ['#58AF83', '#4D976E']];
   const INFO = {
     num: ['큐비를 세고 같은 수 풍선 찾기 (1~10)', '기차와 큐비를 세고 찾기 (1~20)', '소리만 듣고 수 찾기 (1~50)'],
     abc: ['같은 글자 풍선 찾기', '대문자를 보고 소문자 찾기', '소리만 듣고 글자 찾기'],
@@ -134,7 +134,7 @@
   const sky = $('sky');
 
   const balloonSVG = (c, d) => `<svg viewBox="0 0 96 140">
-    <path d="M48 104c-2 12 4 20-2 34" stroke="#A6AEC2" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M48 104c-2 12 4 20-2 34" stroke="#A9AEB8" stroke-width="1.8" fill="none" stroke-linecap="round"/>
     <path d="M42 105h12l-6-8z" fill="${d}"/>
     <path d="M48 4C24 4 6 22 6 48c0 28 22 52 42 52s42-24 42-52C90 22 72 4 48 4z" fill="${c}"/>
     <path d="M48 100c20 0 42-24 42-52 0-6-1-11-3-16-2 30-20 56-39 60z" fill="${d}" opacity=".45"/>

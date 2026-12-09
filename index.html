@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>nblocks · 큐비와 글자콩이랑 배우는 숫자와 알파벳</title>
 <meta name="description" content="블록 친구 큐비와 글자콩이랑 놀면서 수·자릿값·덧셈뺄셈과 영어 알파벳·단어를 익혀요. 설치·회원가입·광고 없음.">
-<meta name="theme-color" content="#FBF6EE">
+<meta name="theme-color" content="#F8F7F4">
 <meta property="og:title" content="nblocks · 블록 친구들과 배우는 숫자와 알파벳">
 <meta property="og:description" content="큐비와 글자콩이랑 놀면서 배우는 유아 학습 놀이 · 광고·회원가입 없음">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,14 +13,14 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="assets/core.css">
 <style>
-  .hero{position:relative; border-radius:var(--r-lg); background:var(--blue-tint); padding:36px 36px 0; overflow:hidden; display:grid; grid-template-columns:1fr 1.1fr; gap:20px; min-height:340px}
+  .hero{position:relative; border-radius:var(--r-lg); background:var(--surface); box-shadow:var(--sh-1); padding:36px 36px 0; overflow:hidden; display:grid; grid-template-columns:1fr 1.1fr; gap:20px; min-height:340px}
   .hero h1{font-size:clamp(34px,4.6vw,54px); line-height:1.15; margin:0}
   .hero h1 .b{color:var(--blue-t)} .hero h1 .c{color:var(--coral-t)}
   .hero p{font-size:19px; color:var(--ink-2); margin:14px 0 22px}
   .scene{position:relative; align-self:end; height:300px}
   .scene > *{position:absolute; bottom:0; cursor:pointer}
-  .scene .ground{left:-40px; right:-40px; bottom:0; height:34px; background:#DCE6FF; border-radius:50% 50% 0 0 / 100% 100% 0 0; cursor:default}
-  .scene .train{display:flex; flex-direction:column-reverse; gap:2px; padding:3px; border-radius:10px; background:rgb(36 64 168/.12)}
+  .scene .ground{left:-40px; right:-40px; bottom:0; height:34px; background:var(--sunk); border-radius:50% 50% 0 0 / 100% 100% 0 0; cursor:default}
+  .scene .train{display:flex; flex-direction:column-reverse; gap:2px; padding:3px; border-radius:10px; background:rgb(48 77 140/.12)}
   .tiles{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:20px}
   .tile{
     display:flex; flex-direction:column; justify-content:space-between; gap:12px; min-height:220px; padding:20px;
@@ -32,10 +32,10 @@
   .tile .art{display:flex; align-items:flex-end; gap:6px; min-height:110px}
   .tile b{font:600 28px var(--f-head); display:flex; align-items:center; gap:8px}
   .tile b .ico{width:30px; height:30px}
-  .t-num{background:#fff} .t-num b .ico{color:var(--blue)}
-  .t-abc{background:#fff} .t-abc b .ico{color:var(--coral)}
-  .t-play{background:#fff} .t-play b .ico{color:#2BB3A3}
-  .t-stk{background:#fff} .t-stk b .ico{color:#E6A700}
+  .t-num{background:#fff} .t-num b .ico{color:var(--ink-2)}
+  .t-abc{background:#fff} .t-abc b .ico{color:var(--ink-2)}
+  .t-play{background:#fff} .t-play b .ico{color:var(--ink-2)}
+  .t-stk{background:#fff} .t-stk b .ico{color:var(--ink-2)}
   .balloon-mini{width:62px; height:90px}
   @media (max-width:900px){ .hero{grid-template-columns:1fr; padding:28px 24px 0} .scene{height:220px} .tiles{grid-template-columns:1fr 1fr} }
 </style>
@@ -98,9 +98,9 @@
 
   $('a1').innerHTML = NB.cubie({ size: 74 }) + `<div style="display:flex;flex-direction:column-reverse;gap:2px">${NB.cubie({ size: 30, mini: true, color: C.navy, shade: C.navyD }).repeat(3)}</div>`;
   $('a2').innerHTML = NB.bean('Aa', { size: 70 }) + NB.bean('b', { size: 52 });
-  const bal = (c, d, t) => `<svg class="balloon-mini" viewBox="0 0 96 140"><path d="M48 104c-2 12 4 20-2 34" stroke="#A6AEC2" stroke-width="2" fill="none"/><path d="M48 4C24 4 6 22 6 48c0 28 22 52 42 52s42-24 42-52C90 22 72 4 48 4z" fill="${c}"/><path d="M48 100c20 0 42-24 42-52 0-6-1-11-3-16-2 30-20 56-39 60z" fill="${d}" opacity=".45"/><text x="48" y="64" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="40" fill="#fff">${t}</text></svg>`;
-  $('a3').innerHTML = bal('#2BB3A3', '#1F8F82', '3') + bal('#FF8A65', '#E8694A', 'B') + NB.cubie({ size: 48, mood: 'wow' });
-  $('a4').innerHTML = NB.cubie({ size: 58, acc: 'star', color: '#F4B740' }) + NB.cubie({ size: 58, acc: 'wizard', color: '#8B7CF6' });
+  const bal = (c, d, t) => `<svg class="balloon-mini" viewBox="0 0 96 140"><path d="M48 104c-2 12 4 20-2 34" stroke="#A9AEB8" stroke-width="2" fill="none"/><path d="M48 4C24 4 6 22 6 48c0 28 22 52 42 52s42-24 42-52C90 22 72 4 48 4z" fill="${c}"/><path d="M48 100c20 0 42-24 42-52 0-6-1-11-3-16-2 30-20 56-39 60z" fill="${d}" opacity=".45"/><text x="48" y="64" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="40" fill="#fff">${t}</text></svg>`;
+  $('a3').innerHTML = bal('#55AFA2', '#4A9489', '3') + bal('#EC8A67', '#D57051', 'B') + NB.cubie({ size: 48, mood: 'wow' });
+  $('a4').innerHTML = NB.cubie({ size: 58, acc: 'star', color: '#EBBC69' }) + NB.cubie({ size: 58, acc: 'wizard', color: '#8E86E4' });
 })();
 </script>
 </body>

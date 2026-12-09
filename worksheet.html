@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>학습지 · nblocks</title>
 <meta name="description" content="큐비와 글자콩 학습지를 만들어 인쇄해요">
-<meta name="theme-color" content="#FBF6EE">
+<meta name="theme-color" content="#F8F7F4">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -28,7 +28,7 @@
   .prob .no{font:700 16px var(--f-head); color:var(--ink-3); align-self:flex-start}
   .prob .fig{flex:1; display:flex; align-items:flex-end; gap:3px; flex-wrap:wrap}
   .prob .col{display:flex; flex-direction:column-reverse; gap:1px}
-  .prob .train{padding:1px; border-radius:5px; background:rgb(36 64 168/.1)}
+  .prob .train{padding:1px; border-radius:5px; background:rgb(48 77 140/.1)}
   .box{width:20mm; height:16mm; border:2px solid var(--ink); border-radius:10px; display:flex; align-items:center; justify-content:center; font:700 24px var(--f-head); color:var(--err-t); flex:none}
   .eqn{font:700 26px var(--f-head); display:flex; align-items:center; gap:3mm; flex-wrap:wrap}
   .word{display:flex; gap:2mm; font:700 34px var(--f-letter); align-items:flex-end}
@@ -37,7 +37,7 @@
   .trace{grid-column:1/-1; flex-direction:column; align-items:stretch; min-height:auto}
   .trace svg{width:100%; height:24mm}
   .mark{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none}
-  .mark span{transform:rotate(-28deg); font:700 56px var(--f-head); color:rgb(59 102 245/.08); white-space:nowrap}
+  .mark span{transform:rotate(-28deg); font:700 56px var(--f-head); color:rgb(83 125 219/.08); white-space:nowrap}
   .foot{position:absolute; bottom:6mm; left:14mm; right:14mm; font-size:11px; color:var(--ink-3); display:flex; justify-content:space-between}
   @media print{
     @page{size:A4; margin:0}
@@ -133,9 +133,9 @@
     const U = p.ch.toUpperCase(), l = p.ch;
     const font = 'font-family="Andika, Fredoka, Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="72"';
     let svg = `<svg viewBox="0 0 700 90" preserveAspectRatio="xMinYMid meet">
-      <line x1="0" y1="18" x2="700" y2="18" stroke="#EAE1D2"/><line x1="0" y1="44" x2="700" y2="44" stroke="#EAE1D2" stroke-dasharray="4 4"/><line x1="0" y1="70" x2="700" y2="70" stroke="#8C93A8"/>
-      <text x="6" y="70" ${font} fill="#1E2A47">${U}${l}</text>`;
-    for (let k = 0; k < 4; k++) svg += `<text x="${150 + k * 135}" y="70" ${font} fill="none" stroke="#A6AEC2" stroke-width="1.6" stroke-dasharray="5 4">${U}${l}</text>`;
+      <line x1="0" y1="18" x2="700" y2="18" stroke="#E5E3DD"/><line x1="0" y1="44" x2="700" y2="44" stroke="#E5E3DD" stroke-dasharray="4 4"/><line x1="0" y1="70" x2="700" y2="70" stroke="#8D929E"/>
+      <text x="6" y="70" ${font} fill="#242A39">${U}${l}</text>`;
+    for (let k = 0; k < 4; k++) svg += `<text x="${150 + k * 135}" y="70" ${font} fill="none" stroke="#A9AEB8" stroke-width="1.6" stroke-dasharray="5 4">${U}${l}</text>`;
     return `<div class="prob trace">${no}${svg}</div>`;
   }
 

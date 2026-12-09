@@ -12,14 +12,15 @@
 
 :root{
   /* 색 */
-  --bg:#FBF6EE; --surface:#FFFFFF; --sunk:#F3ECE0; --line:#EAE1D2;
-  --ink:#1E2A47; --ink-2:#5A6480; --ink-3:#8C93A8;
-  --blue:#3B66F5; --blue-t:#2F55D4; --blue-tint:#EAF0FF; --navy:#2440A8;
-  --coral:#FF8A65; --coral-t:#BF3B20; --coral-tint:#FFEDE7;
-  --sun:#FFC94A; --sun-tint:#FFF4D6;
-  --ok:#22A06B; --ok-t:#17784F; --ok-tint:#E3F6EC;
-  --err:#E5484D; --err-t:#C2352F;
-  --accent:var(--blue); --accent-t:var(--blue-t); --accent-tint:var(--blue-tint);
+  --bg:#F8F7F4; --surface:#FFFFFF; --sunk:#F1EFEB; --line:#E5E3DD;
+  --ink:#242A39; --ink-2:#5D6372; --ink-3:#8D929E;
+  --blue:#537DDB; --blue-t:#375EB5; --blue-tint:#E9F0FE; --navy:#304D8C;
+  --coral:#EC8A67; --coral-t:#B54531; --coral-tint:#FDECE5;
+  --sun:#F9C965; --sun-tint:#FDF4DD;
+  --ok:#36A275; --ok-t:#227452; --ok-tint:#E0F6EA;
+  --err:#CA5551; --err-t:#AF3C3A;
+  --blue-btn:#426AC2;
+  --accent:var(--blue); --accent-t:var(--blue-t); --accent-tint:var(--blue-tint); --accent-btn:var(--blue-btn); --on-accent:#fff;
 
   /* 글꼴 */
   --f-body:"Pretendard",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
@@ -29,8 +30,8 @@
 
   /* 모양 */
   --r-sm:12px; --r-md:20px; --r-lg:28px; --r-pill:999px;
-  --sh-1:0 1px 2px rgb(30 42 71/.06),0 4px 12px rgb(30 42 71/.06);
-  --sh-2:0 2px 4px rgb(30 42 71/.08),0 10px 24px rgb(30 42 71/.10);
+  --sh-1:0 1px 2px rgb(36 42 57/.06),0 4px 12px rgb(36 42 57/.06);
+  --sh-2:0 2px 4px rgb(36 42 57/.08),0 10px 24px rgb(36 42 57/.10);
   --press:inset 0 -4px 0 rgb(0 0 0/.12);
   --tap:76px; --tap-lg:88px;
 
@@ -38,7 +39,7 @@
   --t-tap:120ms; --t-ui:220ms; --t-enter:320ms;
   --e-out:cubic-bezier(.2,.8,.2,1); --e-spring:cubic-bezier(.34,1.56,.64,1);
 }
-body.letters{--accent:var(--coral); --accent-t:var(--coral-t); --accent-tint:var(--coral-tint)}
+body.letters{--accent:var(--coral); --accent-t:var(--coral-t); --accent-tint:var(--coral-tint); --accent-btn:var(--coral); --on-accent:var(--ink)}
 
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -56,7 +57,7 @@ h1,h2,h3,.head{font-family:var(--f-head); font-weight:600; letter-spacing:-.01em
 .ico.fill{fill:currentColor; stroke:none}
 
 /* ---------- 상단 ---------- */
-.nb-top{position:sticky; top:0; z-index:20; background:rgb(251 246 238/.92); backdrop-filter:saturate(1.4) blur(10px)}
+.nb-top{position:sticky; top:0; z-index:20; background:rgb(248 247 244/.92); backdrop-filter:saturate(1.4) blur(10px)}
 .nb-top .in{max-width:1120px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:16px}
 .nb-brand{display:flex; align-items:center; gap:8px; font:600 24px var(--f-head); text-decoration:none; color:var(--ink)}
 .nb-brand svg{width:36px; height:36px}
@@ -78,7 +79,7 @@ h1,h2,h3,.head{font-family:var(--f-head); font-weight:600; letter-spacing:-.01em
   font:700 18px var(--f-ui); background:var(--surface); box-shadow:var(--sh-1); border:0; color:var(--ink); cursor:pointer;
 }
 .chip .ico{width:22px; height:22px}
-.chip.star .ico{color:#E6A700}
+.chip.star .ico{color:#DBA751}
 .chip.bump{animation:bump .5s var(--e-spring)}
 @keyframes bump{40%{transform:scale(1.2)}}
 .chip.parent{background:transparent; box-shadow:none; color:var(--ink-2); font:600 15px var(--f-body)}
@@ -115,8 +116,7 @@ section[hidden]{display:none !important}
 }
 .btn:active{transform:translateY(2px) scale(.98); box-shadow:none}
 .btn:focus-visible,.nb-nav a:focus-visible,.seg button:focus-visible,.tile:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
-.btn.primary{background:var(--accent); color:#fff}
-.letters .btn.primary{color:var(--ink)}
+.btn.primary{background:var(--accent-btn); color:var(--on-accent)}
 .btn.dark{background:var(--ink); color:#fff}
 .btn.reward{background:var(--sun); color:var(--ink)}
 .btn.quiet{background:transparent; box-shadow:none; color:var(--ink-2)}
@@ -144,7 +144,7 @@ select:focus,input:focus{outline:none; border-color:var(--accent)}
 .shake{animation:shake .3s ease}
 @keyframes shake{25%{transform:translateX(-6px)} 75%{transform:translateX(6px)}}
 .pulse{animation:pulse 1s ease-in-out 2}
-@keyframes pulse{50%{box-shadow:0 0 0 8px rgb(255 201 74/.55)}}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgb(249 201 101/.55)}}
 
 /* 말풍선 친구 */
 .buddy{display:flex; align-items:center; gap:14px; min-height:84px}
@@ -157,7 +157,7 @@ select:focus,input:focus{outline:none; border-color:var(--accent)}
 .buddy .say{flex:none}
 
 /* ---------- 모달 ---------- */
-.nb-modal{position:fixed; inset:0; z-index:50; background:rgb(30 42 71/.45); display:flex; align-items:center; justify-content:center; padding:16px; animation:fade var(--t-ui) ease}
+.nb-modal{position:fixed; inset:0; z-index:50; background:rgb(36 42 57/.45); display:flex; align-items:center; justify-content:center; padding:16px; animation:fade var(--t-ui) ease}
 @keyframes fade{from{opacity:0}}
 .nb-modal .box{background:#fff; border-radius:var(--r-lg); padding:28px; width:min(500px,100%); max-height:92vh; overflow:auto; box-shadow:var(--sh-2); animation:pop var(--t-enter) var(--e-spring)}
 .nb-modal h3{margin:0 0 8px; font-size:26px}
@@ -175,10 +175,10 @@ select:focus,input:focus{outline:none; border-color:var(--accent)}
 #nb-confetti{position:fixed; inset:0; pointer-events:none; z-index:55}
 
 /* 시작 화면 */
-.nb-veil{position:fixed; inset:0; z-index:70; background:rgb(251 246 238/.96); display:flex; align-items:center; justify-content:center; transition:opacity .25s}
+.nb-veil{position:fixed; inset:0; z-index:70; background:rgb(248 247 244/.96); display:flex; align-items:center; justify-content:center; transition:opacity .25s}
 .nb-veil.out{opacity:0}
 .nb-veil .go{border:0; background:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:14px; font:600 26px var(--f-head); color:var(--ink)}
-.nb-veil .pl{width:96px; height:96px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:var(--press),var(--sh-2); animation:pulse 1.6s ease-in-out infinite}
+.nb-veil .pl{width:96px; height:96px; border-radius:50%; background:var(--accent-btn); color:var(--on-accent); display:flex; align-items:center; justify-content:center; box-shadow:var(--press),var(--sh-2); animation:pulse 1.6s ease-in-out infinite}
 .nb-veil .pl .ico{width:44px; height:44px; margin-left:6px}
 
 .reveal-card{width:200px; height:220px; margin:16px auto; border-radius:var(--r-lg); background:var(--sun-tint); display:flex; align-items:center; justify-content:center; animation:flip .7s var(--e-out) both}
