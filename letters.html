@@ -57,7 +57,8 @@
   .lock .ico{width:16px; height:16px}
   /* 따라 쓰기 */
   .wtop{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
-  .pad{position:relative; margin-top:14px; border-radius:var(--r-lg); background:#fff; box-shadow:inset 0 0 0 2px var(--line); overflow:hidden; touch-action:none; aspect-ratio:16/10; max-height:62vh; margin-left:auto; margin-right:auto}
+  .pad{position:relative; margin-top:14px; border-radius:var(--r-lg); background:#fff; box-shadow:inset 0 0 0 2px var(--line); overflow:hidden; touch-action:none; aspect-ratio:1/1; width:min(100%, 520px, 58vh); margin-left:auto; margin-right:auto}
+  .wtip{min-height:28px; margin-top:10px; text-align:center; font:700 18px var(--f-ui); color:var(--err-t)}
   .pad canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair}
   .pad .ok{position:absolute; right:16px; top:14px; display:flex; align-items:center; gap:8px; background:var(--ok-tint); color:var(--ok-t); padding:8px 14px; border-radius:var(--r-pill); font:700 18px var(--f-ui); opacity:0; transform:scale(.8); transition:opacity var(--t-ui), transform var(--t-ui) var(--e-spring); pointer-events:none}
   .pad .ok.on{opacity:1; transform:none}
@@ -66,7 +67,7 @@
   .wkeys{display:flex; gap:6px; overflow-x:auto; padding:6px 2px 10px; margin-top:12px; scrollbar-width:thin}
   .wkeys .key{flex:0 0 60px; height:64px; font-size:30px}
   .wkeys .key.done::before{content:""; position:absolute; right:6px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--ok)}
-  @media (max-width:760px){ .pad{aspect-ratio:4/3} .wtop .btn{min-height:52px; padding:0 14px} }
+  @media (max-width:760px){ .pad{width:min(100%, 66vh)} .wtop .btn{min-height:52px; padding:0 12px} }
   @media (max-width:760px){ .hero{grid-template-columns:auto 1fr} .hero .pic{grid-row:span 2; width:110px; height:110px; font-size:64px} .keys{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))} .key{height:68px; font-size:32px} }
 </style>
 </head>
@@ -124,9 +125,11 @@
       <span class="meter" aria-hidden="true"><i id="wMeter"></i></span>
       <span class="grow"></span>
       <button class="btn" id="wHear"></button>
+      <button class="btn" id="wShow"></button>
       <button class="btn" id="wClear"></button>
       <button class="btn primary" id="wNext"></button>
     </div>
+    <div class="wtip" id="wTip" aria-live="polite"></div>
     <div class="pad" id="wPad">
       <canvas id="wGuide" aria-hidden="true"></canvas>
       <canvas id="wInk" aria-label="손가락으로 글자를 따라 쓰는 곳"></canvas>
@@ -156,6 +159,7 @@
 
 <script src="config.js"></script>
 <script src="assets/core.js"></script>
+<script src="assets/glyphs.js"></script>
 <script>
 (() => {
   'use strict';
@@ -318,136 +322,217 @@
     }
   };
 
-  /* ---------- 따라 쓰기: 손가락으로 글자 안쪽을 따라가면 채워져요 ---------- */
+  /* ---------- 따라 쓰기: 정해진 획을 빨간 점부터 순서대로, 손가락이 닿은 만큼 채워져요 ---------- */
   const write = {
-    ch: 'a', up: true, strokes: [], cur: null, solved: false, tries: 0, W: 0, H: 0, m: null,
+    ch: 'a', up: true, entered: false,
     bud: NB.buddy($('wBuddy'), 'bean'), dots: NB.dots($('wDots')),
-    EW: 200, EH: 125,   // 판정용 저해상도 격자
-    glyph() { return this.up ? this.ch.toUpperCase() : this.ch; },
-    // 영어 4선: 윗선, 가운데선(x-height), 밑선, 아랫선 — 글꼴 측정값으로 배치
-    layout(w, h) {
-      const c = document.createElement('canvas').getContext('2d');
-      const probe = 100;
-      c.font = `700 ${probe}px Andika`;
-      const cap = c.measureText('H').actualBoundingBoxAscent / probe;
-      const xh = c.measureText('x').actualBoundingBoxAscent / probe;
-      const desc = c.measureText('gjpqy').actualBoundingBoxDescent / probe;
-      const size = (h * 0.74) / (cap + desc);
-      const base = h * 0.13 + cap * size;
-      return { size, base, top: base - cap * size, mid: base - xh * size, bot: base + desc * size };
+    // 상태
+    strokes: [], tS: [], sLen: [], si: 0, prog: 0, active: false, lastPt: null, finished: false, offSince: 0, down: false,
+    playing: false, demoTimer: null, demoNext: null, raf: 0, pulse: 0, size: 300, dpr: 1, autoDemo: null,
+    START_TOL: 15, TOL: 16, LOOK: 14, GUIDE_W: 0.15, INK_W: 0.11,
+    css(v) { return getComputedStyle(document.body).getPropertyValue(v).trim(); },
+    // 글자 상자(0~100)를 화면에 배치: 아래 글자(g, y 등)가 잘리지 않게 위아래 여백을 둔다
+    S(v) { return (v * 0.84 + 6) / 100 * this.size; },
+    resample(st, step) {
+      const out = [[st[0][0], st[0][1]]]; let acc = 0;
+      for (let i = 1; i < st.length; i++) {
+        const [ax, ay] = st[i - 1], [bx, by] = st[i], L = Math.hypot(bx - ax, by - ay); let t = 0;
+        if (!L) continue;
+        while (acc + (L - t) >= step) { t += step - acc; acc = 0; out.push([ax + (bx - ax) * t / L, ay + (by - ay) * t / L]); }
+        acc += L - t;
+      }
+      const last = st[st.length - 1], lp = out[out.length - 1];
+      if (lp[0] !== last[0] || lp[1] !== last[1]) out.push([last[0], last[1]]);
+      return out;
     },
-    drawGuide(ctx, w, h, forMask) {
-      const L = this.layout(w, h), g = this.glyph();
-      ctx.clearRect(0, 0, w, h);
-      ctx.font = `700 ${L.size}px Andika`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      if (forMask) return { L, g };
-      const lw = Math.max(1.5, h / 220);
-      ctx.lineWidth = lw; ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--line').trim() || '#ddd';
-      [[L.top, []], [L.mid, [lw * 6, lw * 6]], [L.bot, []]].forEach(([y, dash]) => { ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(w * .04, y); ctx.lineTo(w * .96, y); ctx.stroke(); });
-      ctx.setLineDash([]); ctx.strokeStyle = '#C9C5BC'; ctx.lineWidth = lw * 1.6;
-      ctx.beginPath(); ctx.moveTo(w * .04, L.base); ctx.lineTo(w * .96, L.base); ctx.stroke();
-      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--sunk').trim() || '#eee';
-      ctx.fillText(g, w / 2, L.base);
-      ctx.setLineDash([lw * 3, lw * 3]); ctx.lineWidth = lw * 1.4; ctx.strokeStyle = '#B9B5AD';
-      ctx.strokeText(g, w / 2, L.base); ctx.setLineDash([]);
-    },
-    // 판정용 마스크: core = 글자 안쪽, zone = 글자 + 여유 폭
-    buildMask() {
-      const w = this.EW, h = this.EH;
-      const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
-      const core = mk(), zone = mk();
-      const { L, g } = this.drawGuide(core, w, h, true);
-      core.fillStyle = '#000'; core.fillText(g, w / 2, L.base);
-      this.drawGuide(zone, w, h, true);
-      zone.fillStyle = '#000'; zone.strokeStyle = '#000'; zone.lineWidth = h * 0.11; zone.lineJoin = 'round';
-      zone.fillText(g, w / 2, L.base); zone.strokeText(g, w / 2, L.base);
-      const a = d => { const out = new Uint8Array(w * h); for (let i = 0; i < out.length; i++) out[i] = d.data[i * 4 + 3] > 100 ? 1 : 0; return out; };
-      this.m = { core: a(core.getImageData(0, 0, w, h)), zone: a(zone.getImageData(0, 0, w, h)) };
-      this.m.coreN = this.m.core.reduce((s, v) => s + v, 0) || 1;
-    },
-    paintStrokes(ctx, w, h, width, color) {
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = width; ctx.strokeStyle = color; ctx.fillStyle = color;
-      this.strokes.forEach(st => {
-        if (st.length === 1) { ctx.beginPath(); ctx.arc(st[0][0] * w, st[0][1] * h, width / 2, 0, Math.PI * 2); ctx.fill(); return; }
-        ctx.beginPath(); ctx.moveTo(st[0][0] * w, st[0][1] * h);
-        for (let i = 1; i < st.length; i++) ctx.lineTo(st[i][0] * w, st[i][1] * h);
-        ctx.stroke();
+    pathLen(st) { let L = 0; for (let i = 1; i < st.length; i++) L += Math.hypot(st[i][0] - st[i - 1][0], st[i][1] - st[i - 1][1]); return L; },
+    dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); },
+    tip() { return this.tS[this.si][this.prog]; },
+    gctx() { const c = $('wGuide').getContext('2d'); c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); return c; },
+    ictx() { const c = $('wInk').getContext('2d'); c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); return c; },
+    line(ctx, st) { ctx.beginPath(); ctx.moveTo(this.S(st[0][0]), this.S(st[0][1])); for (let i = 1; i < st.length; i++) ctx.lineTo(this.S(st[i][0]), this.S(st[i][1])); },
+    drawGuide() {
+      const c = this.gctx(), z = this.size;
+      c.clearRect(0, 0, z, z);
+      // 영어 4선: 윗선, 가운데선(점선), 밑선, 아랫선
+      const lw = Math.max(1.5, z / 230);
+      [[12, [], this.css('--line')], [40, [lw * 5, lw * 5], this.css('--line')], [88, [], '#C9C5BC'], [100, [], this.css('--line')]].forEach(([y, dash, col]) => {
+        c.setLineDash(dash); c.strokeStyle = col; c.lineWidth = y === 88 ? lw * 1.6 : lw;
+        c.beginPath(); c.moveTo(z * .04, this.S(y)); c.lineTo(z * .96, this.S(y)); c.stroke();
       });
+      c.setLineDash([]);
+      c.strokeStyle = '#E8E5DF'; c.lineWidth = z * this.GUIDE_W; c.lineCap = 'round'; c.lineJoin = 'round';
+      this.strokes.forEach(st => { this.line(c, st); c.stroke(); });
     },
-    score() {
-      if (!this.m || !this.strokes.length) return { cover: 0, out: 0 };
-      const w = this.EW, h = this.EH;
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      const x = c.getContext('2d', { willReadFrequently: true });
-      this.paintStrokes(x, w, h, h * 0.15, '#000');   // 넓은 붓: 획 가운데만 지나가도 덮임
-      const wide = x.getImageData(0, 0, w, h).data;
-      x.clearRect(0, 0, w, h);
-      this.paintStrokes(x, w, h, h * 0.05, '#000');   // 실제 굵기: 밖으로 나간 정도
-      const thin = x.getImageData(0, 0, w, h).data;
-      let hit = 0, ink = 0, out = 0;
-      for (let i = 0; i < w * h; i++) {
-        if (this.m.core[i] && wide[i * 4 + 3] > 100) hit++;
-        if (thin[i * 4 + 3] > 100) { ink++; if (!this.m.zone[i]) out++; }
+    startDot(c, st, i, scale) {
+      const x = this.S(st[0][0]), y = this.S(st[0][1]), z = this.size;
+      c.fillStyle = this.css('--err'); c.beginPath(); c.arc(x, y, z * 0.045 * scale, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.font = `700 ${Math.round(z * 0.055)}px Fredoka, sans-serif`;
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), x, y + 1);
+    },
+    arrow(c, a, b) {
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), z = this.size;
+      const r = z * 0.075, x = this.S(a[0]) + Math.cos(ang) * r, y = this.S(a[1]) + Math.sin(ang) * r, h = z * 0.032;
+      c.fillStyle = this.css('--err');
+      c.beginPath();
+      c.moveTo(x + Math.cos(ang) * h, y + Math.sin(ang) * h);
+      c.lineTo(x + Math.cos(ang + 2.4) * h, y + Math.sin(ang + 2.4) * h);
+      c.lineTo(x + Math.cos(ang - 2.4) * h, y + Math.sin(ang - 2.4) * h);
+      c.closePath(); c.fill();
+    },
+    drawInk() {
+      if (this.playing) return;
+      const c = this.ictx(), z = this.size;
+      c.clearRect(0, 0, z, z);
+      c.strokeStyle = this.finished ? this.css('--ok') : this.css('--coral'); c.lineWidth = z * this.INK_W; c.lineCap = 'round'; c.lineJoin = 'round';
+      for (let k = 0; k < this.tS.length; k++) {
+        if (k < this.si || this.finished) { this.line(c, this.tS[k]); c.stroke(); continue; }
+        if (k === this.si && this.prog > 0) { this.line(c, this.tS[k].slice(0, this.prog + 1)); c.stroke(); }
       }
-      return { cover: hit / this.m.coreN, out: ink ? out / ink : 0 };
-    },
-    redrawInk() {
-      const cv = $('wInk'), ctx = cv.getContext('2d');
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-      const color = this.solved ? getComputedStyle(document.body).getPropertyValue('--ok').trim() : getComputedStyle(document.body).getPropertyValue('--coral').trim();
-      this.paintStrokes(ctx, cv.width, cv.height, cv.height * 0.055, color);
-    },
-    resize() {
-      const r = $('wPad').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (!r.width) return;
-      ['wGuide', 'wInk'].forEach(id => { const c = $(id); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); });
-      this.drawGuide($('wGuide').getContext('2d'), $('wGuide').width, $('wGuide').height);
-      this.redrawInk();
-    },
-    show(ch, talk = true) {
-      this.ch = ch; this.strokes = []; this.solved = false; this.tries = 0;
-      $('wOk').classList.remove('on'); $('wMeter').style.width = '0';
-      document.querySelectorAll('#wKeys .key').forEach(k => k.setAttribute('aria-current', k.dataset.ch === ch));
-      const k = document.querySelector(`#wKeys .key[data-ch="${ch}"]`); if (k) k.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-      document.fonts.load('700 100px Andika').then(() => { this.buildMask(); this.resize(); });
-      if (talk) this.talk(`${this.up ? '대문자' : '소문자'}를 손가락으로 따라 써 봐요.`);
-    },
-    talk(ko) {
-      this.bud.say(ko, false);
-      NB.speak([{ text: ko, lang: 'ko' }, { text: L(this.ch), lang: 'en', rate: .8 }], 'ko');
-    },
-    check() {
-      const { cover, out } = this.score();
-      $('wMeter').style.width = Math.min(100, Math.round(cover / 0.8 * 100)) + '%';
-      if (this.solved) return;
-      if (cover >= 0.8 && out <= 0.3) return this.success();
-      if (out > 0.45 && this.strokes.length >= 2) {
-        this.tries++;
-        if (this.tries === 1) this.bud.say('회색 글자 안쪽을 따라가 볼까요?');
-        else if (this.tries === 2) this.bud.say('천천히 해도 괜찮아요. 지우고 다시 써 볼까요?');
+      if (this.finished) return;
+      const st = this.tS[this.si];
+      if (this.prog === 0) this.startDot(c, this.strokes[this.si], this.si, 1 + 0.18 * this.pulse);
+      else {
+        const p = this.tip();
+        c.strokeStyle = this.css('--err'); c.lineWidth = Math.max(3, z * 0.012);
+        c.beginPath(); c.arc(this.S(p[0]), this.S(p[1]), z * (0.05 + 0.012 * this.pulse), 0, Math.PI * 2); c.stroke();
       }
+      const a = st[Math.min(this.prog, st.length - 1)], b = st[Math.min(this.prog + 6, st.length - 1)];
+      if (this.dist(a, b) > 2) this.arrow(c, a, b);
     },
-    success() {
-      this.solved = true; this.redrawInk();
-      $('wOk').classList.add('on');
+    meter() {
+      const tot = this.sLen.reduce((s, v) => s + v, 0) || 1;
+      let done = 0;
+      for (let k = 0; k < this.si; k++) done += this.sLen[k];
+      if (this.finished) done = tot; else done += this.pathLen(this.tS[this.si].slice(0, this.prog + 1));
+      $('wMeter').style.width = Math.round(done / tot * 100) + '%';
+    },
+    tipMsg(t) { $('wTip').textContent = t; },
+    // 손가락 위치(글자 상자 좌표)
+    pos(e) {
+      const r = $('wInk').getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width * this.size, y = (e.clientY - r.top) / r.height * this.size;
+      const inv = v => (v / this.size * 100 - 6) / 0.84;
+      return [inv(x), inv(y)];
+    },
+    strokeDone(q) {
+      const T = this.tS[this.si], n = T.length - 1;
+      if (n - this.prog <= 4) return true;
+      return (this.prog >= 0.5 * n || n <= 26) && this.dist(q, T[n]) <= this.TOL * 0.8;
+    },
+    advance(a, b) {
+      const n = Math.max(1, Math.ceil(this.dist(a, b) / 1.5));
+      for (let k = 1; k <= n && this.active; k++) this.stepTo([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+    },
+    stepTo(q) {
+      const st = this.tS[this.si]; let best = -1, bestD = 1e9;
+      const end = Math.min(st.length - 1, this.prog + this.LOOK);
+      for (let j = this.prog; j <= end; j++) { const d = this.dist(q, st[j]); if (d < bestD) { bestD = d; best = j; } }
+      if (bestD <= this.TOL) {
+        if (this.offSince) { this.offSince = 0; this.tipMsg(''); }
+        if (best > this.prog) { this.prog = best; if (this.prog % 8 === 0) NB.sfx.tap(); }
+        if (this.strokeDone(q)) this.completeStroke();
+      } else if (!this.offSince) this.offSince = Date.now();
+      else if (Date.now() - this.offSince > 500) { this.tipMsg('회색 길을 따라가요'); this.offSince = Date.now() + 1e6; }
+      this.meter();
+    },
+    completeStroke() {
+      this.prog = this.tS[this.si].length - 1; this.active = false;
+      if (this.si + 1 < this.strokes.length) {
+        this.si++; this.prog = 0; NB.sfx.up();
+        this.tipMsg(`${this.si + 1}번 빨간 점에서 시작해요`);
+      } else this.finishChar();
+      this.meter(); this.drawInk();
+    },
+    finishChar() {
+      this.finished = true;
+      $('wOk').classList.add('on'); this.tipMsg('');
       NB.sfx.chime(); NB.stat('abc.write'); NB.burstAt($('wPad'), 16);
       const S = NB.state; S.written = S.written || [];
       const id = (this.up ? 'U' : 'l') + this.ch;
       if (!S.written.includes(id)) { S.written.push(id); NB.save(); }
       const k = document.querySelector(`#wKeys .key[data-ch="${this.ch}"]`); if (k) k.classList.add('done');
-      const pr = ['끝까지 따라 썼어요!', '선 안쪽으로 천천히 잘 썼어요!', '손가락이 글자 길을 잘 찾았어요!', '한 획 한 획 정성껏 썼네요!'][Math.floor(Math.random() * 4)];
+      const pr = ['끝까지 따라 썼어요!', '획 순서대로 잘 썼어요!', '손가락이 글자 길을 잘 찾았어요!', '한 획 한 획 정성껏 썼네요!'][Math.floor(Math.random() * 4)];
       this.bud.say(pr, false);
-      NB.speak([{ text: pr, lang: 'ko' }, { text: `${L(this.ch)} ${LETTERS[this.ch][0]}.`, lang: 'en', rate: .8 }], 'ko');
+      NB.speak([{ text: L(this.ch), lang: 'en', rate: .85 }, { text: pr, lang: 'ko' }], 'ko');
+      const tok = this.token;
       setTimeout(() => {
+        if (active() !== 'write' || tok !== this.token) return;   // 그사이 다른 글자를 골랐으면 넘기지 않음
         if (this.dots.tick()) {
           NB.addStars(2, '다섯 글자 완성'); NB.confetti(120); NB.sfx.win();
           setTimeout(() => { NB.giftSticker(.4); this.dots.reset(); this.next(); }, 1600);
         } else this.next();
       }, 2200);
     },
+    stopDemo(silent) {
+      clearInterval(this.demoTimer); clearTimeout(this.demoNext); clearTimeout(this.autoDemo);
+      this.demoTimer = this.demoNext = this.autoDemo = null;
+      if (this.playing) { this.playing = false; if (!silent) this.tipMsg('빨간 점에서 시작해 따라가요'); this.drawInk(); }
+    },
+    demo() {
+      if (this.playing || this.finished) return;
+      this.playing = true; this.si = 0; this.prog = 0; this.active = false; this.meter();
+      const c = this.ictx(), z = this.size;
+      c.clearRect(0, 0, z, z);
+      let k = 0;
+      const one = () => {
+        if (!this.playing) return;
+        if (k >= this.tS.length) { this.demoNext = setTimeout(() => this.stopDemo(false), 400); return; }
+        const st = this.tS[k], stepN = Math.max(1, Math.round(st.length / 18)); let i = 1;
+        c.strokeStyle = this.css('--sun'); c.lineWidth = z * this.INK_W; c.lineCap = 'round'; c.lineJoin = 'round';
+        this.startDot(c, this.strokes[k], k, 1);
+        this.demoTimer = setInterval(() => {
+          if (!this.playing) { clearInterval(this.demoTimer); return; }
+          if (i >= st.length) { clearInterval(this.demoTimer); k++; this.demoNext = setTimeout(one, 280); return; }
+          const j = Math.min(st.length - 1, i + stepN);
+          c.beginPath(); c.moveTo(this.S(st[i - 1][0]), this.S(st[i - 1][1]));
+          for (let m = i; m <= j; m++) c.lineTo(this.S(st[m][0]), this.S(st[m][1]));
+          c.stroke(); i = j + 1;
+        }, 26);
+      };
+      this.tipMsg('획 순서를 잘 봐요');
+      one();
+    },
+    resize() {
+      const pad = $('wPad'), w = pad.clientWidth;
+      if (!w) return;
+      this.size = w; this.dpr = Math.min(2, window.devicePixelRatio || 1);
+      ['wGuide', 'wInk'].forEach(id => { const c = $(id); c.width = Math.round(w * this.dpr); c.height = Math.round(w * this.dpr); });
+      this.drawGuide(); this.drawInk();
+    },
+    tick(t) {
+      if (active() !== 'write') { this.raf = 0; return; }
+      this.pulse = (Math.sin(t / 220) + 1) / 2;
+      if (!this.finished && !this.playing) this.drawInk();
+      this.raf = requestAnimationFrame(tt => this.tick(tt));
+    },
+    show(ch, talk = true) {
+      this.stopDemo(true);
+      this.token = (this.token || 0) + 1;
+      this.ch = ch;
+      const G = window.GLYPHS;
+      this.strokes = (this.up ? G.upper[ch.toUpperCase()] : G.lower[ch]);
+      this.tS = this.strokes.map(st => this.resample(st, 1));
+      this.sLen = this.strokes.map(st => this.pathLen(st));
+      this.si = 0; this.prog = 0; this.active = false; this.lastPt = null; this.finished = false; this.offSince = 0;
+      $('wOk').classList.remove('on');
+      document.querySelectorAll('#wKeys .key').forEach(k => k.setAttribute('aria-current', k.dataset.ch === ch));
+      const k = document.querySelector(`#wKeys .key[data-ch="${ch}"]`); if (k) k.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      this.resize(); this.meter();
+      this.tipMsg('빨간 점에서 시작해 따라가요');
+      if (talk) {
+        const kind = this.up ? '대문자' : '소문자';
+        this.bud.say(`${kind} ${this.up ? this.ch.toUpperCase() : this.ch}, 빨간 점부터 따라 써 봐요.`, false);
+        NB.speak([{ text: kind, lang: 'ko' }, { text: L(this.ch), lang: 'en', rate: .85 }, { text: '빨간 점부터 따라 써 봐요.', lang: 'ko' }], 'ko');
+      }
+      // 처음 보는 글자는 획 순서를 한 번 보여 준다
+      this.autoDemo = setTimeout(() => { if (active() === 'write' && !this.down && this.si === 0 && this.prog === 0) this.demo(); }, 1600);
+      if (!this.raf) this.raf = requestAnimationFrame(t => this.tick(t));
+    },
     next() { const i = ABC.indexOf(this.ch); this.show(ABC[(i + 1) % 26]); },
+    prev() { const i = ABC.indexOf(this.ch); this.show(ABC[(i + 25) % 26]); },
     keys() {
-      const S = NB.state, done = S.written || [];
+      const done = NB.state.written || [];
       $('wKeys').innerHTML = '';
       ABC.forEach(ch => {
         const b = document.createElement('button');
@@ -461,12 +546,11 @@
       if (!up && !NB.isPremium()) { NB.kidLocked(this.bud); return; }
       this.up = up;
       $('wCase').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.case === 'up') === up));
-      this.keys(); this.show(this.ch, false); NB.sfx.tap();
+      this.keys(); this.show(this.ch); NB.sfx.tap();
     },
-    entered: false,
     enter() {
       if (!this.entered) { this.entered = true; this.keys(); this.show(this.ch); }
-      else requestAnimationFrame(() => this.resize());
+      else { this.resize(); if (!this.raf) this.raf = requestAnimationFrame(t => this.tick(t)); }
     },
     init() {
       this.up = !NB.isPremium() || NB.state.age !== 'older';
@@ -475,28 +559,55 @@
         b.addEventListener('click', () => this.setCase(b.dataset.case === 'up'));
       });
       $('wHear').innerHTML = I('sound') + '듣기';
-      $('wClear').innerHTML = I('erase') + '지우기';
-      $('wNext').innerHTML = '다음 글자' + I('next');
-      $('wOk').innerHTML = I('check') + '잘 썼어요!';
-      $('wHear').addEventListener('click', () => this.talk(`${LETTERS[this.ch][0]}의 ${this.up ? '대문자' : '소문자'}예요.`));
-      $('wClear').addEventListener('click', () => { this.strokes = []; this.solved = false; $('wOk').classList.remove('on'); $('wMeter').style.width = '0'; this.redrawInk(); NB.sfx.down(); });
+      $('wShow').innerHTML = I('eye') + '보여 줘';
+      $('wClear').innerHTML = I('again') + '처음부터';
+      $('wNext').innerHTML = '다음' + I('next');
+      $('wOk').innerHTML = I('check') + '다 썼어요!';
+      $('wHear').addEventListener('click', () => NB.speak([{ text: L(this.ch), lang: 'en', rate: .85 }, { text: `${this.ch.toUpperCase()} is for ${LETTERS[this.ch][0]}.`, lang: 'en' }], 'en'));
+      $('wShow').addEventListener('click', () => { NB.sfx.tap(); this.demo(); });
+      $('wClear').addEventListener('click', () => {
+        this.stopDemo(true); this.si = 0; this.prog = 0; this.active = false; this.lastPt = null; this.finished = false;
+        $('wOk').classList.remove('on'); this.tipMsg('처음부터 다시 써 봐요'); this.meter(); this.drawInk(); NB.sfx.down();
+      });
       $('wNext').addEventListener('click', () => { NB.sfx.tap(); this.next(); });
       const cv = $('wInk');
-      const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
       cv.addEventListener('pointerdown', e => {
-        if (this.solved) return;
-        e.preventDefault(); cv.setPointerCapture(e.pointerId);
-        this.cur = [pt(e)]; this.strokes.push(this.cur); this.redrawInk();
+        e.preventDefault(); this.stopDemo(true);
+        this.down = true; cv.setPointerCapture(e.pointerId);
+        if (this.finished) return;
+        const p = this.pos(e);
+        if (this.dist(p, this.tip()) <= this.START_TOL) {
+          this.active = true; this.lastPt = p; this.offSince = 0; this.tipMsg('');
+          if (this.sLen[this.si] < 6) { this.completeStroke(); return; }   // 점(i, j)은 짚기만 하면 끝
+          this.stepTo(p);
+        } else {
+          this.active = false;
+          this.tipMsg(this.prog === 0 ? `${this.si + 1}번 빨간 점을 먼저 눌러요` : '멈춘 곳(빨간 고리)에서 이어서 써요');
+        }
       });
       cv.addEventListener('pointermove', e => {
-        if (!this.cur) return;
-        const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-        evs.forEach(ev => this.cur.push(pt(ev)));
-        this.redrawInk();
+        if (!this.down || this.finished) return;
+        const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+        for (const ev of evs) {
+          const p = this.pos(ev);
+          // 한 획을 끝내고 손을 떼지 않은 채 다음 시작점으로 가도 이어서 쓴다
+          if (!this.active && this.lastPt && this.dist(p, this.tip()) <= this.START_TOL * 0.7) {
+            this.active = true; this.offSince = 0; this.tipMsg('');
+            if (this.sLen[this.si] < 6) { this.completeStroke(); this.lastPt = p; continue; }
+          }
+          if (this.active) this.advance(this.lastPt || p, p);
+          this.lastPt = p;
+          if (this.finished) break;
+        }
       });
-      const up = () => { if (!this.cur) return; this.cur = null; this.check(); };
+      const up = () => {
+        this.down = false;
+        this.active = false; this.lastPt = null;
+        if (!this.finished && this.prog > 0) this.tipMsg('멈춘 곳에서 이어서 써요');
+      };
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
       let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (active() === 'write') this.resize(); }, 120); });
+      window.__nbWrite = () => ({ ch: this.ch, up: this.up, si: this.si, prog: this.prog, n: this.tS.map(t => t.length), finished: this.finished });   // 검사용
     }
   };
 

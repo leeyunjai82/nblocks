@@ -1,7 +1,7 @@
 /* nblocks 공용: 저장, 별·스티커, 보호자/프리미엄, 소리, 아이콘, 캐릭터(SVG), 효과 */
 window.NB = (() => {
   'use strict';
-  const CFG = Object.assign({ PRICE_TEXT: '', PAYMENT_URL: '', CONTACT_URL: '', CODE_SALT: '', CODE_HASHES: [], BUSINESS: {} }, window.NB_CONFIG || {});
+  const CFG = Object.assign({ PRICE_TEXT: '', PAYMENT_URL: '', CONTACT_URL: '', CODE_SALT: '', CODE_HASHES: [], BUSINESS: {}, OPEN_ALL: false }, window.NB_CONFIG || {});
   const FREE_MAX_NUM = 20;
   const C = {
     ink: '#242A39', blue: '#537DDB', blueD: '#375EB5', navy: '#304D8C', navyD: '#243D74',
@@ -415,7 +415,7 @@ window.NB = (() => {
     if (CFG.CODE_HASHES.includes(h)) { S.premium = true; S.premiumAt = today(); save(); return true; }
     return false;
   }
-  const isPremium = () => !!S.premium;
+  const isPremium = () => !!CFG.OPEN_ALL || !!S.premium;
 
   function modal(html) {
     const m = document.createElement('div');

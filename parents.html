@@ -164,6 +164,10 @@
 
   function buy() {
     const box = $('buy');
+    if (NB.CFG.OPEN_ALL) {
+      box.innerHTML = `<div class="price">${I('check')} 지금은 모두 무료로 열려 있어요</div><p class="note">공개 기간 동안 결제나 코드 없이 모든 기능을 쓸 수 있어요.</p>`;
+      return;
+    }
     if (NB.isPremium()) {
       box.innerHTML = `<div class="price">${I('check')} 이용 중이에요</div><p class="note">모든 기능이 열려 있어요. 감사합니다!</p>`;
       return;
