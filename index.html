@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>nblocks · 블록으로 배우기</title>
+<meta name="description" content="숫자 블록과 알파벳 블록으로 수·자릿값·덧셈뺄셈과 영어 글자·단어를 익히는 학습 페이지">
+<style>
+  :root{--bg:#f6f4ef; --ink:#1f2328; --muted:#6b7280; --line:#e5e1d8;
+        --one:#f2a516; --one-d:#c9850a; --ten:#2f7de1; --ten-d:#1d5fb3; --vow:#e8505b; --vow-d:#b7333d}
+  *{box-sizing:border-box}
+  body{margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+       font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+  main{max-width:960px; margin:0 auto; padding:48px 18px}
+  h1{font-size:clamp(34px,6vw,52px); margin:0; letter-spacing:-1px}
+  .sub{color:var(--muted); font-size:18px; margin:10px 0 36px}
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media (max-width:680px){.cards{grid-template-columns:1fr}}
+  a.card{display:block; background:#fff; border:1px solid var(--line); border-radius:18px; padding:24px;
+         color:inherit; text-decoration:none; transition:transform .12s ease, box-shadow .12s ease}
+  a.card:hover{transform:translateY(-3px); box-shadow:0 10px 24px rgba(0,0,0,.07)}
+  a.card h2{margin:18px 0 6px; font-size:26px}
+  a.card p{margin:0; color:var(--muted); line-height:1.6}
+  .art{height:120px; display:flex; align-items:flex-end; gap:6px}
+  .col{display:flex; flex-direction:column-reverse; gap:3px}
+  .c{width:20px; height:20px; border-radius:4px; background:var(--one); box-shadow:inset 0 -3px 0 var(--one-d)}
+  .c.t{background:var(--ten); box-shadow:inset 0 -3px 0 var(--ten-d)}
+  .rod{padding:2px; border-radius:5px; background:rgba(47,125,225,.12)}
+  .l{width:52px; height:52px; display:inline-flex; align-items:center; justify-content:center; color:#fff;
+     font:900 30px/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif; background:var(--ten);
+     box-shadow:inset 0 -5px 0 var(--ten-d)}
+  .l.v{background:var(--vow); box-shadow:inset 0 -5px 0 var(--vow-d)}
+  .l:first-child{border-radius:10px 0 0 10px} .l:last-child{border-radius:0 10px 10px 0}
+  .word{display:flex; gap:2px; align-self:center}
+  .go{display:inline-block; margin-top:16px; font-weight:800}
+  footer{color:var(--muted); font-size:13px; margin-top:40px}
+</style>
+</head>
+<body>
+<main>
+  <h1>nblocks</h1>
+  <p class="sub">블록을 쌓고 이어 붙이며 배우는 숫자와 알파벳</p>
+
+  <div class="cards">
+    <a class="card" href="numbers.html">
+      <div class="art" aria-hidden="true">
+        <div class="col rod"><i class="c t"></i><i class="c t"></i><i class="c t"></i><i class="c t"></i></div>
+        <div class="col rod"><i class="c t"></i><i class="c t"></i><i class="c t"></i><i class="c t"></i></div>
+        <div class="col"><i class="c"></i><i class="c"></i><i class="c"></i></div>
+      </div>
+      <h2>숫자 블록</h2>
+      <p>일 블록과 십 막대로 0~100 만들기, 자릿값, 받아올림·받아내림이 보이는 덧셈·뺄셈, 블록 세기 퀴즈</p>
+      <span class="go">시작하기 →</span>
+    </a>
+    <a class="card" href="letters.html">
+      <div class="art" aria-hidden="true">
+        <div class="word"><span class="l">C</span><span class="l v">A</span><span class="l">T</span></div>
+      </div>
+      <h2>알파벳 블록</h2>
+      <p>A~Z 글자와 예시 단어 듣기, 글자 블록을 이어 붙여 단어 만들기, 빠진 글자 찾기 퀴즈</p>
+      <span class="go">시작하기 →</span>
+    </a>
+  </div>
+
+  <footer>모든 기능은 브라우저 안에서만 동작합니다(설치·로그인·서버 전송 없음). 소리는 기기에 내장된 음성(TTS)을 사용합니다.</footer>
+</main>
+</body>
+</html>
