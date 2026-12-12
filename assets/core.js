@@ -471,7 +471,7 @@ window.NB = (() => {
     ['numbers', 'numbers.html', 'blocks', '숫자'],
     ['letters', 'letters.html', 'letters', '알파벳'],
     ['play', 'play.html', 'balloon', '풍선'],
-    ['subway', 'subway.html', 'train', '지하철'],
+    ['subway', 'subway.html', 'train', '탈것'],
     ['stickers', 'stickers.html', 'book', '스티커'],
   ];
   function brandMark(size = 36) { return cubie({ size, acc: 'crown', delay: 1, shadow: false }); }

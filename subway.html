@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>지하철 · nblocks</title>
+<title>지하철 · 탈것 · nblocks</title>
 <meta name="description" content="수도권 지하철 노선도에서 출발역과 도착역을 고르고, 꼬마 열차를 타고 갈아타며 정거장을 세어요">
 <meta name="theme-color" content="#F8F7F4">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,6 +11,9 @@
 <link rel="stylesheet" href="assets/core.css">
 <style>
   main{max-width:1320px}
+  .ridetabs{display:inline-flex; margin-bottom:14px}
+  .ridetabs a{display:inline-flex; align-items:center; gap:6px; min-height:52px; padding:0 18px; border-radius:var(--r-pill); text-decoration:none; font:600 18px var(--f-ui); color:var(--ink-2)}
+  .ridetabs a[aria-current="page"]{background:var(--surface); color:var(--ink); box-shadow:var(--sh-1)}
   .wrap{display:grid; grid-template-columns:minmax(330px,380px) 1fr; gap:16px; align-items:start}
   .plan{display:flex; flex-direction:column; gap:14px; padding:20px}
   .plan .buddy{min-height:76px}
@@ -170,6 +173,7 @@
 </head>
 <body class="subway">
 <main>
+  <nav class="seg ridetabs" aria-label="탈것 고르기"><a href="subway.html" aria-current="page">🚇 지하철</a><a href="elevator.html">🛗 엘리베이터</a></nav>
   <div class="wrap">
     <section class="panel plan" id="plan">
       <div id="buddy"></div>

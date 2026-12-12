@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>엘리베이터 · nblocks</title>
+<meta name="description" content="아파트 엘리베이터 버튼을 눌러 타고 오르내리며 층 숫자를 세어요">
+<meta name="theme-color" content="#F8F7F4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/core.css">
+<style>
+  main{max-width:1180px}
+  .ridetabs{display:inline-flex; margin-bottom:14px}
+  .ridetabs a{display:inline-flex; align-items:center; gap:6px; min-height:52px; padding:0 18px; border-radius:var(--r-pill); text-decoration:none; font:600 18px var(--f-ui); color:var(--ink-2)}
+  .ridetabs a[aria-current="page"]{background:var(--surface); color:var(--ink); box-shadow:var(--sh-1)}
+
+  .ewrap{display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:16px; align-items:start}
+
+  /* ---------- 아파트 ---------- */
+  .bwrap{padding:0; overflow:hidden; position:relative}
+  .bscroll{height:calc(100vh - 190px); min-height:480px; overflow-y:auto; overflow-x:hidden; scrollbar-width:thin; background:linear-gradient(#CFE3F7,#EAF3FC 40%,#F3F1EC)}
+  .building{position:relative; margin:0 auto; width:min(100%,640px); --fh:84px}
+  .sky{height:120px; position:relative}
+  .sun{position:absolute; right:12%; top:26px; width:54px; height:54px; border-radius:50%; background:var(--sun); box-shadow:0 0 0 10px rgb(249 201 101/.25)}
+  .roof{position:absolute; left:6%; right:6%; bottom:0; height:22px; background:#B9876B; border-radius:10px 10px 0 0}
+  .roof b{position:absolute; left:50%; top:-26px; transform:translateX(-50%); font:700 13px var(--f-ui); color:#8E6A55; background:#F3E3D6; padding:2px 10px; border-radius:8px}
+  .floors{position:relative; margin:0 6%; background:#F7EFE6; box-shadow:inset 0 0 0 3px #E3D3C4}
+  .fl{position:relative; height:var(--fh); border-bottom:3px solid #E3D3C4; display:grid; grid-template-columns:52px 1fr 128px 1fr; align-items:end}
+  .fl.base{background:#E6E3DE}
+  .fl.lobby{background:#EFF5EC}
+  .fl .no{align-self:center; justify-self:center; font:700 18px var(--f-ui); color:var(--ink-2); background:#fff; border-radius:10px; min-width:40px; text-align:center; padding:2px 4px; box-shadow:var(--sh-1)}
+  .fl .no.on{background:var(--sun); color:var(--ink)}
+  .fl .side{position:relative; height:100%; display:flex; align-items:flex-end; justify-content:center; gap:6px; padding-bottom:0}
+  .door{width:46px; height:66%; border-radius:8px 8px 0 0; background:#C99F7E; box-shadow:inset 0 0 0 3px #B4876A; position:relative; display:flex; align-items:flex-start; justify-content:center}
+  .door small{margin-top:6px; font:700 10px var(--f-ui); color:#fff; background:rgb(0 0 0/.18); padding:0 5px; border-radius:5px}
+  .door::after{content:""; position:absolute; right:7px; top:52%; width:5px; height:5px; border-radius:50%; background:#F9C965}
+  .deco{font-size:24px; line-height:1}
+  .shaft{position:relative; height:100%; background:#DCD6CE; box-shadow:inset 0 0 0 3px #C9C1B6}
+  .shaft::before{content:""; position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:#B9B1A6}
+  .call{position:absolute; left:-30px; top:22%; width:22px; padding:3px 0; background:#fff; border-radius:6px; box-shadow:var(--sh-1); display:flex; flex-direction:column; align-items:center; gap:2px; font:700 10px/1 var(--f-ui); color:var(--ink-3)}
+  .call.on{background:var(--sun); color:var(--ink)}
+  .wait{position:absolute; bottom:0; right:6px; display:flex; align-items:flex-end; gap:2px}
+  .wait .cubie, .pass .cubie{display:block}
+  .bub{position:absolute; bottom:calc(100% + 4px); left:50%; transform:translateX(-50%); white-space:nowrap; background:#fff; border-radius:10px; padding:3px 8px; font:700 14px var(--f-body); box-shadow:var(--sh-1); color:var(--ink)}
+  .bub::after{content:""; position:absolute; left:50%; bottom:-6px; margin-left:-6px; border:6px solid transparent; border-bottom:0; border-top-color:#fff}
+  .who{position:relative}
+
+  /* 엘리베이터 칸 */
+  .car{position:absolute; left:6px; right:6px; height:calc(var(--fh) - 8px); top:0; border-radius:8px 8px 4px 4px; background:#F4F1EA; box-shadow:0 0 0 3px #8F959F, 0 6px 10px rgb(0 0 0/.15); overflow:hidden; will-change:transform; z-index:3}
+  .car .in{position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:center; gap:2px; padding:0 4px 2px; background:linear-gradient(#FFF8E7,#F3E6CF)}
+  .car .lamp{position:absolute; left:50%; top:4px; width:36px; height:5px; margin-left:-18px; border-radius:3px; background:#FFE6A1}
+  .car .dl, .car .dr{position:absolute; top:0; bottom:0; width:50%; background:linear-gradient(90deg,#B7BEC9,#D6DBE2 60%,#B7BEC9); transition:transform .7s var(--e-out); z-index:2}
+  .car .dl{left:0; box-shadow:inset -1px 0 0 #8F959F} .car .dr{right:0; box-shadow:inset 1px 0 0 #8F959F}
+  .car.open .dl{transform:translateX(-96%)} .car.open .dr{transform:translateX(96%)}
+
+  /* ---------- 안에서 보기 ---------- */
+  .vseg{position:absolute; right:10px; top:10px; z-index:6; margin:0; box-shadow:var(--sh-1)}
+  .vseg button{min-height:44px; padding:0 14px; font-size:15px; white-space:nowrap}
+  .iv{position:relative; height:calc(100vh - 190px); min-height:480px; overflow:hidden; background:#E9DFCF}
+  .ivroom{position:absolute; inset:0 0 18% 0; display:grid; grid-template-columns:24% 1fr 15%; gap:3%; padding:70px 4% 0;
+          background:repeating-linear-gradient(90deg,#EFE6D8 0 23%,#E2D6C4 23% 23.6%)}
+  .iv.moving .ivroom{animation:rumble .18s linear infinite alternate}
+  @keyframes rumble{to{transform:translateY(1.2px)}}
+  .ivwin{position:relative; border-radius:14px; overflow:hidden; background:#5B5F67; box-shadow:0 0 0 8px #A9AFB8, inset 0 0 18px rgb(0 0 0/.35)}
+  .ivwin .strip{position:absolute; left:0; right:0; top:0; will-change:transform}
+  .band{position:relative; display:flex; align-items:center; justify-content:center; background:linear-gradient(#8C8780,#77726B); border-bottom:16px solid #4E4A45}
+  .band b{font:700 clamp(26px,4.4vw,46px)/1 var(--f-ui); color:#fff; text-shadow:0 2px 0 rgb(0 0 0/.25)}
+  .band i{position:absolute; top:14%; left:50%; width:30%; height:6px; margin-left:-15%; border-radius:3px; background:#FFE6A1; box-shadow:0 0 12px #FFE6A1}
+  .band.here b{color:#FFB547}
+  .ivwin .glass{position:absolute; inset:0; background:linear-gradient(115deg,rgb(255 255 255/.22) 0 18%,transparent 18% 40%,rgb(255 255 255/.12) 40% 46%,transparent 46%)}
+  .ivfront{display:flex; flex-direction:column; gap:12px; min-width:0}
+  .ivlcd{align-self:center; display:flex; align-items:center; gap:12px; background:#242A39; border-radius:12px; padding:6px 18px; color:#FFB547; box-shadow:inset 0 0 0 4px #3A4152}
+  .ivlcd .num{font:700 44px/1 var(--f-ui); min-width:70px; text-align:center}
+  .ivlcd .arr{font:700 26px/1 var(--f-ui); opacity:.25}
+  .ivlcd .arr.on{opacity:1; animation:blinkA .8s steps(2) infinite}
+  .ivway{position:relative; flex:1; border-radius:10px 10px 0 0; overflow:hidden; box-shadow:0 0 0 10px #A9AFB8}
+  .ivway .dl,.ivway .dr{position:absolute; top:0; bottom:0; width:50%; z-index:2; background:linear-gradient(90deg,#AEB5C0,#DDE1E7 55%,#B5BCC6); transition:transform .7s var(--e-out)}
+  .ivway .dl{left:0; box-shadow:inset -2px 0 0 #8F959F} .ivway .dr{right:0; box-shadow:inset 2px 0 0 #8F959F}
+  .iv.open .ivway .dl{transform:translateX(-100%)} .iv.open .ivway .dr{transform:translateX(100%)}
+  .hall{position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:space-around; padding:0 4% 6%; --wall:#F6E7D7}
+  .hall::before{content:""; position:absolute; inset:auto 0 0 0; height:16%; background:repeating-linear-gradient(90deg,#D9CBB8 0 18%,#CDBDA8 18% 19%)}
+  .hall{background:linear-gradient(var(--wall) 84%,transparent 84%)}
+  .hall > *{position:relative}
+  .hall .hd{width:30%; max-width:110px; aspect-ratio:.55; border-radius:10px 10px 0 0; background:#C99F7E; box-shadow:inset 0 0 0 5px #B4876A; display:flex; justify-content:center}
+  .hall .hd small{margin-top:10px; height:max-content; font:700 13px var(--f-ui); color:#fff; background:rgb(0 0 0/.2); padding:1px 7px; border-radius:6px}
+  .hall .sign{position:absolute; left:50%; top:8%; transform:translateX(-50%); font:700 22px var(--f-ui); background:#fff; border-radius:10px; padding:2px 12px; box-shadow:var(--sh-1); white-space:nowrap}
+  .hall .big{font-size:44px; line-height:1}
+  .hall .hw{display:flex; align-items:flex-end; gap:4px}
+  .hall.park{--wall:#C9CBCF} .hall.park::before{background:repeating-linear-gradient(90deg,#8E9196 0 30%,#F2C94C 30% 31%)}
+  .hall.lobby{--wall:#E3F0E6}
+  .ivpanel{display:grid; grid-template-columns:1fr 1fr; gap:6px; align-content:center; background:#C9CED6; border-radius:12px; padding:10px 8px; box-shadow:inset 0 2px 0 #fff; height:max-content; align-self:center}
+  .ivpanel button{aspect-ratio:1; border:0; border-radius:50%; background:#F4F5F7; font:700 12px var(--f-ui); color:var(--ink); padding:0; cursor:pointer; box-shadow:inset 0 -2px 0 rgb(0 0 0/.12)}
+  .ivpanel button.on{background:#FFF4D6; color:#C76A00; box-shadow:0 0 0 2px #FFB547}
+  .ivfloor{position:absolute; left:0; right:0; bottom:0; height:18%; background:repeating-linear-gradient(90deg,#BBA88F 0 12%,#B19D83 12% 12.5%); box-shadow:inset 0 6px 0 #A8947A}
+  .ivpeople{position:absolute; left:0; right:0; bottom:4%; z-index:5; display:flex; justify-content:center; align-items:flex-end; gap:14px; pointer-events:none}
+  .ivpeople .who .bub{font-size:16px}
+  .ivrail{position:absolute; left:4%; right:4%; bottom:24%; height:8px; border-radius:4px; background:#C7CCD4; box-shadow:0 3px 0 #9BA1AB; z-index:1}
+
+  /* ---------- 조작판 ---------- */
+  .ctrl{display:flex; flex-direction:column; gap:14px; padding:18px}
+  .ctrl .buddy{min-height:70px}
+  .ctrl .buddy .bubble{font-size:18px}
+  .ctrl .seg{margin:0; display:flex; flex-wrap:nowrap}
+  .ctrl .seg button{flex:1; padding:0 8px; white-space:nowrap; font-size:16px}
+  .lcd{display:flex; align-items:center; justify-content:center; gap:14px; background:#242A39; border-radius:var(--r-md); padding:10px 16px; color:#FFB547; box-shadow:inset 0 0 0 4px #3A4152}
+  .lcd .arr{font:700 38px/1 var(--f-ui); width:40px; text-align:center; opacity:.25}
+  .lcd .arr.on{opacity:1; animation:blinkA .8s steps(2) infinite}
+  @keyframes blinkA{50%{opacity:.35}}
+  .lcd .num{font:700 52px/1 var(--f-ui); min-width:110px; text-align:center; letter-spacing:.02em}
+  .lcd .num small{font-size:28px}
+  .lcdm{display:none !important}
+  .keys{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; background:#C9CED6; padding:14px; border-radius:var(--r-lg); box-shadow:inset 0 2px 0 #fff}
+  .key{position:relative; aspect-ratio:1; min-height:0; border:0; border-radius:50%; cursor:pointer; background:#F4F5F7; color:var(--ink);
+       font:700 26px var(--f-ui); box-shadow:inset 0 -4px 0 rgb(0 0 0/.12), 0 2px 0 #9BA1AB; transition:transform var(--t-tap)}
+  .key:active{transform:translateY(2px) scale(.96)}
+  .key.b{font-size:22px}
+  .key.on{background:#FFF4D6; color:#C76A00; box-shadow:0 0 0 4px #FFB547, inset 0 -4px 0 rgb(0 0 0/.08)}
+  .key.hint{animation:pulse 1.4s ease-in-out infinite}
+  .key.here{outline:3px dashed rgb(36 42 57/.25); outline-offset:3px}
+  .drs{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .drs button{min-height:64px; border:0; border-radius:var(--r-md); cursor:pointer; background:#F4F5F7; box-shadow:inset 0 -4px 0 rgb(0 0 0/.12), 0 2px 0 #9BA1AB; font:700 18px var(--f-body); color:var(--ink); display:flex; align-items:center; justify-content:center; gap:8px}
+  .drs button:active{transform:translateY(2px)}
+  .drs svg{width:40px; height:24px}
+  .riders{display:flex; gap:8px; flex-wrap:wrap; min-height:0}
+  .riders:empty{display:none}
+  .riders span{display:inline-flex; align-items:center; gap:6px; background:var(--sun-tint); border-radius:var(--r-pill); padding:4px 12px 4px 4px; font:700 16px var(--f-body)}
+  .score{font:600 15px var(--f-body); color:var(--ink-2)}
+  .score b{color:var(--ink)}
+  .opts{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font:600 15px var(--f-body); color:var(--ink-2)}
+  .opts button{border:0; cursor:pointer; background:var(--sunk); border-radius:var(--r-pill); min-height:44px; padding:0 14px; font:600 15px var(--f-body); color:var(--ink-2)}
+  .opts button[aria-pressed="true"]{background:var(--ink); color:#fff}
+
+  @media (max-width:900px){
+    .ewrap{grid-template-columns:minmax(0,1fr)}
+    .ridetabs{margin-bottom:8px} .ridetabs a{min-height:44px; font-size:16px}
+    .bscroll, .iv{height:calc(100svh - 560px); min-height:230px}
+    .ivroom{padding:64px 3% 0; grid-template-columns:22% 1fr; gap:4%}
+    .vseg{top:8px; right:8px; padding:3px}
+    .bscroll, .iv{height:calc(100svh - 520px)}
+    .ivpanel{display:none}
+    .ivlcd .num{font-size:30px; min-width:44px} .ivlcd{padding:3px 12px}
+    .ivway{box-shadow:0 0 0 6px #A9AFB8}
+    .hall .sign{font-size:15px} .hall .big{font-size:30px}
+    .vseg button{min-height:38px; padding:0 10px; font-size:14px}
+    .ivpeople .cubie{width:40px; height:auto}
+    .ctrl .lcd{position:fixed; visibility:hidden}
+    .lcdm{display:flex !important}
+    .building{--fh:66px}
+    .fl{grid-template-columns:40px 1fr 108px 1fr}
+    .fl .no{font-size:15px; min-width:32px}
+    .door{width:36px}
+    .door small{font-size:9px}
+    .ctrl{padding:14px; gap:10px}
+    .ctrl .buddy{display:none}
+    .keys{grid-template-columns:repeat(6,1fr); gap:7px; padding:10px}
+    .key{min-height:0; font-size:21px}
+    .key.b{font-size:17px}
+    .lcdm{position:absolute; left:10px; top:10px; z-index:4; padding:4px 10px; gap:6px}
+    .lcdm .num{font-size:30px; min-width:44px} .lcdm .arr{font-size:18px; width:18px}
+    .ctrl .seg button{min-height:44px; font-size:15px}
+    .opts button{min-height:40px}
+    .drs button{min-height:54px}
+  }
+</style>
+</head>
+<body class="subway">
+<main>
+  <nav class="seg ridetabs" aria-label="탈것 고르기"><a href="subway.html">🚇 지하철</a><a href="elevator.html" aria-current="page">🛗 엘리베이터</a></nav>
+  <div class="ewrap">
+    <section class="panel bwrap">
+      <div class="lcd lcdm" aria-hidden="true"><span class="arr">▲</span><span class="num">1</span><span class="arr">▼</span></div>
+      <div class="seg vseg" role="group" aria-label="보는 곳" id="view"><button type="button" data-v="out" aria-pressed="true">밖에서 보기</button><button type="button" data-v="in" aria-pressed="false">안에서 보기</button></div>
+      <div class="bscroll" id="bscroll"><div class="building" id="building"></div></div>
+      <div class="iv" id="iv" hidden>
+        <div class="ivroom">
+          <div class="ivwin"><div class="strip" id="strip"></div><div class="glass"></div></div>
+          <div class="ivfront">
+            <div class="ivlcd"><span class="arr">▲</span><span class="num">1</span><span class="arr">▼</span></div>
+            <div class="ivway"><div class="hall" id="hall"></div><div class="dl"></div><div class="dr"></div></div>
+          </div>
+          <div class="ivpanel" id="ivpanel"></div>
+        </div>
+        <div class="ivrail"></div>
+        <div class="ivfloor"></div>
+        <div class="ivpeople" id="ivpeople"></div>
+      </div>
+    </section>
+    <section class="panel ctrl">
+      <div id="buddy"></div>
+      <div class="seg" role="tablist" id="mode">
+        <button role="tab" data-m="free" aria-selected="true">자유롭게 타기</button>
+        <button role="tab" data-m="guest" aria-selected="false">손님 태우기</button>
+        <button role="tab" data-m="calc" aria-selected="false">계산 손님</button>
+      </div>
+      <div class="lcd" aria-live="polite"><span class="arr" id="up">▲</span><span class="num" id="num">1</span><span class="arr" id="dn">▼</span></div>
+      <div class="keys" id="keys" aria-label="층 버튼"></div>
+      <div class="drs">
+        <button type="button" id="bOpen" aria-label="문 열기"><svg viewBox="0 0 40 24"><path d="M18 4 8 12l10 8M22 4l10 8-10 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>열림</button>
+        <button type="button" id="bClose" aria-label="문 닫기"><svg viewBox="0 0 40 24"><path d="M8 4l10 8-10 8M32 4l-10 8 10 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>닫힘</button>
+      </div>
+      <div class="riders" id="riders"></div>
+      <div class="opts"><button type="button" id="oCount" aria-pressed="true">층 세는 소리</button><span class="score" id="score"></span></div>
+    </section>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(() => {
+  'use strict';
+  NB.mount('subway');
+  const $ = s => document.querySelector(s);
+  const bud = NB.buddy($('#buddy'));
+
+  /* ================= 층 ================= */
+  const TOP = 15;
+  const ORDER = [-2, -1]; for (let f = 1; f <= TOP; f++) ORDER.push(f);   // 아래 → 위, 칸 번호 = 배열 위치
+  const N = ORDER.length;
+  const label = i => ORDER[i] < 0 ? 'B' + (-ORDER[i]) : String(ORDER[i]);
+  const sayFloor = i => ORDER[i] < 0 ? `지하 ${-ORDER[i]}층` : `${ORDER[i]}층`;
+  const countWord = i => ORDER[i] < 0 ? `지하 ${NB.sino(-ORDER[i])}` : NB.sino(ORDER[i]);
+  const LOBBY = ORDER.indexOf(1);
+  const DECO = ['🪴', '🚲', '📦', '🧸', '🛴', '🌷', '☂️', '🐶', '🐱', '⚽'];
+
+  /* ================= 아파트 그리기 ================= */
+  const B = $('#building');
+  B.innerHTML = `<div class="sky"><div class="sun"></div><div class="roof"><b>nblocks 아파트</b></div></div><div class="floors" id="floors"></div>`;
+  const FL = $('#floors');
+  const rows = [];
+  for (let i = N - 1; i >= 0; i--) {
+    const f = ORDER[i], row = document.createElement('div');
+    row.className = 'fl' + (f < 0 ? ' base' : f === 1 ? ' lobby' : '');
+    let left, right;
+    if (f < 0) { left = `<span class="deco">🚗</span><span class="deco">🚙</span>`; right = `<span class="deco">🛻</span>`; }
+    else if (f === 1) { left = `<span class="deco">🌳</span><span class="deco">📮</span>`; right = `<span class="deco">🌳</span>`; }
+    else {
+      const d = (k) => DECO[(f * 7 + k * 3) % DECO.length];
+      left = `<div class="door"><small>${f}01호</small></div>${f % 3 === 0 ? `<span class="deco">${d(1)}</span>` : ''}`;
+      right = `<div class="door"><small>${f}02호</small></div>${f % 4 === 1 ? `<span class="deco">${d(2)}</span>` : ''}`;
+    }
+    row.innerHTML = `<span class="no">${label(i)}</span><div class="side l">${left}<div class="wait"></div></div><div class="shaft"><div class="call"><span>▲</span><span>▼</span></div></div><div class="side r">${right}</div>`;
+    FL.appendChild(row);
+    rows[i] = row;
+  }
+  const car = document.createElement('div');
+  car.className = 'car';
+  car.innerHTML = `<div class="in"><div class="lamp"></div></div><div class="dl"></div><div class="dr"></div>`;
+  FL.appendChild(car);
+  const inside = car.querySelector('.in');
+  // 처음 타는 친구: 큐비
+  const me = document.createElement('div');
+  me.className = 'who'; me.innerHTML = NB.cubie({ size: 34, acc: 'crown', delay: 0, shadow: false });
+  inside.appendChild(me);
+
+  const fh = () => rows[0].offsetHeight;
+  const rowTop = i => rows[i].offsetTop;                       // floors 기준
+  function placeCar() {
+    const y = rowTop(0) - (pos * fh()) + 5;                       // 칸 번호가 클수록 위
+    car.style.transform = `translate(${rows[0].querySelector('.shaft').offsetLeft}px,${y}px)`;
+    car.style.width = rows[0].querySelector('.shaft').offsetWidth - 12 + 'px';
+    car.style.left = '6px';
+  }
+
+  /* ================= 조작판 ================= */
+  const keys = $('#keys');
+  keys.innerHTML = ORDER.map((f, i) => i).reverse().map(i => `<button type="button" class="key${ORDER[i] < 0 ? ' b' : ''}" data-i="${i}" aria-label="${sayFloor(i)}">${label(i)}</button>`).join('');
+  const keyEl = i => keys.querySelector(`[data-i="${i}"]`);
+
+  /* ================= 움직임 =================
+     실제 엘리베이터처럼: 가던 방향의 요청을 먼저 처리하고, 없으면 반대 방향 */
+  let pos = LOBBY, vel = 0, dir = 0, target = null;
+  let phase = 'open';          // open | closing | moving | opening | idle
+  let doorT = 0;               // open: 남은 시간, closing/opening: 진행
+  const req = new Set();
+  const VMAX = 1.25, ACC = 2.2, OPEN_MS = 3200, DOOR_MS = 700;
+  let lastShown = LOBBY, countOn = localStorage.getItem('nblocks.elevCount') !== '0';
+  const here = () => Math.round(pos);
+
+  function setDoors(open) { car.classList.toggle('open', open); document.getElementById('iv').classList.toggle('open', open); }
+  function pickTarget() {
+    if (!req.size) return null;
+    const p = here(), list = [...req];
+    const upL = list.filter(i => i > p).sort((a, b) => a - b), dnL = list.filter(i => i < p).sort((a, b) => b - a);
+    if (dir >= 0 && upL.length) return { t: upL[0], d: 1 };
+    if (dir <= 0 && dnL.length) return { t: dnL[0], d: -1 };
+    if (upL.length) return { t: upL[0], d: 1 };
+    if (dnL.length) return { t: dnL[0], d: -1 };
+    return null;
+  }
+  function press(i) {
+    NB.sfx.tap();
+    if (i === here() && (phase === 'open' || phase === 'opening' || phase === 'idle' || phase === 'closing')) {
+      NB.say(`여기가 ${sayFloor(i)}이에요.`);
+      openDoors();
+      return;
+    }
+    if (req.has(i)) { NB.say(sayFloor(i)); return; }
+    req.add(i);
+    NB.say(sayFloor(i));
+    drawKeys();
+    if (phase === 'open' && mode === 'free') doorT = Math.min(doorT, 900);   // 자유롭게: 누르면 곧 출발
+    if (phase === 'idle') startClose(true);
+  }
+  function openDoors() {
+    if (phase === 'moving') return;
+    if (phase === 'open') { doorT = OPEN_MS; return; }
+    renderHall();
+    phase = 'opening'; doorT = 0; setDoors(true);
+  }
+  function startClose(already) {
+    if (phase === 'moving') return;
+    phase = 'closing'; doorT = 0; setDoors(false);
+    if (!already) NB.say('문이 닫힙니다.');
+  }
+  function depart() {
+    const n = pickTarget();
+    if (!n) { phase = 'idle'; dir = 0; drawLcd(); return; }
+    target = n.t;
+    const fresh = dir !== n.d;
+    dir = n.d; phase = 'moving'; vel = 0;
+    if (fresh) NB.say(dir > 0 ? '올라갑니다.' : '내려갑니다.');
+    drawLcd();
+  }
+  function arrive() {
+    pos = target; vel = 0;
+    req.delete(target);
+    target = null;
+    if (!req.size) dir = 0;
+    else { const n = pickTarget(); if (n) dir = n.d; }
+    NB.sfx.chime();
+    renderHall();
+    phase = 'opening'; doorT = 0; setDoors(true);
+    drawKeys(); drawLcd();
+    const i = here();
+    const extra = ORDER[i] === 1 ? ' 1층 현관이에요.' : ORDER[i] < 0 ? ' 주차장이에요.' : ORDER[i] === TOP ? ' 맨 꼭대기 층이에요.' : '';
+    NB.say(`${sayFloor(i)}입니다. 문이 열립니다.${extra}`);
+    trips++;
+    if (mode === 'free' && trips % 5 === 0) setTimeout(() => NB.addStars(1, `엘리베이터 ${trips}번 탔어요`), 1500);
+    NB.stat('elevator.ride');
+  }
+  let trips = 0;
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (phase === 'moving' && target != null) {
+      // 가는 길에 새로 누른 층이 있고 아직 설 수 있으면 거기서 먼저 섬
+      const brake = vel * vel / (2 * ACC);
+      for (const i of req) if ((i - pos) * dir > brake + 0.05 && (target - i) * dir > 0) target = i;
+      const dist = Math.abs(target - pos);
+      const vStop = Math.sqrt(2 * ACC * dist);
+      vel = Math.min(VMAX, vel + ACC * dt, vStop + 0.08);
+      const step = Math.min(dist, vel * dt);
+      pos += dir * step;
+      if (dist - step < 0.002) arrive();
+      // 층을 지날 때마다 숫자 세기
+      const shown = Math.round(pos);
+      if (shown !== lastShown) {
+        lastShown = shown; drawLcd();
+        if (countOn && shown !== target && phase === 'moving') NB.say(countWord(shown), 1.05);
+        NB.sfx.tap();
+      }
+    } else if (phase === 'opening') {
+      doorT += dt * 1000;
+      if (doorT >= DOOR_MS) { phase = 'open'; doorT = OPEN_MS; onOpened(); }
+    } else if (phase === 'open') {
+      doorT -= dt * 1000;
+      if (doorT <= 0) { if (req.size) startClose(); else { doorT = 0; } }
+    } else if (phase === 'closing') {
+      doorT += dt * 1000;
+      if (doorT >= DOOR_MS) { if (req.size) depart(); else { phase = 'idle'; drawLcd(); } }
+    }
+    placeCar();
+    placeInside();
+    follow();
+    requestAnimationFrame(tick);
+  }
+  // 칸이 화면 가운데 오도록 따라가기(손으로 움직였으면 잠깐 멈춤)
+  const bs = $('#bscroll');
+  let userScroll = 0;
+  bs.addEventListener('wheel', () => { userScroll = performance.now(); }, { passive: true });
+  bs.addEventListener('touchstart', () => { userScroll = performance.now(); }, { passive: true });
+  function follow() {
+    if (performance.now() - userScroll < 2500 && phase !== 'moving') return;
+    if (performance.now() - userScroll < 800) return;
+    const y = FL.offsetTop + rowTop(0) - pos * fh() + fh() / 2;
+    const want = y - bs.clientHeight / 2;
+    bs.scrollTop += (want - bs.scrollTop) * 0.15;
+  }
+
+  $('#bOpen').addEventListener('click', () => {
+    NB.sfx.tap();
+    if (phase === 'moving') { NB.say('움직일 때는 문이 안 열려요.'); return; }
+    NB.say('문이 열립니다.'); openDoors();
+  });
+  $('#bClose').addEventListener('click', () => {
+    NB.sfx.tap();
+    if (phase === 'open' || phase === 'opening') { startClose(); return; }
+    if (phase === 'idle' && req.size) startClose();
+  });
+  keys.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { NB.hop(b); press(+b.dataset.i); } });
+  $('#oCount').addEventListener('click', () => {
+    countOn = !countOn; localStorage.setItem('nblocks.elevCount', countOn ? '1' : '0');
+    $('#oCount').setAttribute('aria-pressed', String(countOn));
+    NB.say(countOn ? '층을 세면서 갈게요.' : '조용히 갈게요.');
+  });
+  $('#oCount').setAttribute('aria-pressed', String(countOn));
+
+  function drawKeys() {
+    keys.querySelectorAll('.key').forEach(k => {
+      const i = +k.dataset.i;
+      k.classList.toggle('on', req.has(i));
+      k.classList.toggle('here', i === here() && phase !== 'moving');
+      k.classList.toggle('hint', hintSet.has(i) && !req.has(i));
+    });
+    document.querySelectorAll('#ivpanel [data-i]').forEach(k => k.classList.toggle('on', req.has(+k.dataset.i)));
+  }
+  function drawLcd() {
+    const i = Math.round(pos);
+    $('#num').textContent = label(i);
+    const m = document.querySelector('.lcdm'), [mu, mn, md] = m.children;
+    mn.textContent = label(i); mu.classList.toggle('on', phase === 'moving' && dir > 0); md.classList.toggle('on', phase === 'moving' && dir < 0);
+    $('#up').classList.toggle('on', phase === 'moving' && dir > 0);
+    $('#dn').classList.toggle('on', phase === 'moving' && dir < 0);
+    rows.forEach((r, j) => r.querySelector('.no').classList.toggle('on', j === i));
+    const L = document.querySelector('.ivlcd');
+    if (L) { const [a, n, d] = L.children; n.textContent = label(i); a.classList.toggle('on', phase === 'moving' && dir > 0); d.classList.toggle('on', phase === 'moving' && dir < 0);
+      document.querySelectorAll('.band').forEach(b => b.classList.toggle('here', +b.dataset.i === i)); }
+    drawKeys();
+  }
+
+  /* ================= 손님 태우기 ================= */
+  const COLORS = ['#EC8A67', '#36A275', '#8E86E4', '#EBBC69', '#E37EB1', '#55AFA2', '#537DDB'];
+  const ACCS = ['bow', 'cap', 'party', 'flower', 'sprout', 'glasses', 'phones', 'heart', 'chef', 'wizard'];
+  let mode = 'free';
+  let waiting = [], riders = [], served = Number(localStorage.getItem('nblocks.elevServed') || 0), pid = 0;
+  const hintSet = new Set();
+  const art = p => NB.cubie({ size: 30, color: p.color, acc: p.acc, delay: 0, shadow: false });
+  function relText(k) { return k > 0 ? `${k}층 더 올라가 주세요` : `${-k}층 더 내려가 주세요`; }
+  function spawn() {
+    if (mode === 'free' || waiting.length + riders.length >= 2) return;
+    let from, to, k = 0;
+    for (let tries = 0; tries < 40; tries++) {
+      from = Math.floor(Math.random() * N);
+      if (from === here() || waiting.some(w => w.from === from)) continue;
+      if (mode === 'calc') {
+        k = (1 + Math.floor(Math.random() * 5)) * (Math.random() < .5 ? 1 : -1);
+        to = from + k;
+        if (to < 0 || to >= N) continue;
+      } else {
+        to = Math.floor(Math.random() * N);
+        if (to === from) continue;
+      }
+      break;
+    }
+    const p = { id: ++pid, from, to, k, color: COLORS[pid % COLORS.length], acc: ACCS[pid % ACCS.length] };
+    p.el = document.createElement('div');
+    p.el.className = 'who pop';
+    p.el.innerHTML = `<span class="bub">타고 싶어요!</span>${art(p)}`;
+    rows[from].querySelector('.wait').appendChild(p.el);
+    rows[from].querySelector('.call').classList.add('on');
+    waiting.push(p);
+    hintSet.add(from); drawKeys();
+    if (from === here()) renderHall();
+    bud.say(`${sayFloor(from)}에서 손님이 기다려요! ${label(from)} 버튼을 눌러 봐요.`);
+  }
+  function onOpened() {
+    if (mode === 'free') return;
+    const i = here();
+    // 내리기
+    const out = riders.filter(p => p.to === i);
+    out.forEach(p => {
+      riders = riders.filter(x => x !== p);
+      p.el.remove();
+      const w = document.createElement('div');
+      w.className = 'who pop'; w.innerHTML = `<span class="bub">고마워요!</span>${art(p)}`;
+      rows[i].querySelector('.side.r').appendChild(w);
+      setTimeout(() => w.remove(), 1800);
+      served++; localStorage.setItem('nblocks.elevServed', String(served));
+      NB.stat('elevator.guest');
+      NB.confetti(30, ...carXY());
+    });
+    if (out.length) {
+      NB.sfx.win();
+      NB.addStars(out.length, '손님 도착');
+      if (served % 5 === 0) setTimeout(() => NB.giftSticker(0.5), 900);
+    }
+    // 타기
+    const inn = waiting.filter(p => p.from === i);
+    inn.forEach(p => {
+      waiting = waiting.filter(x => x !== p);
+      p.el.remove();
+      rows[i].querySelector('.call').classList.remove('on');
+      hintSet.delete(i);
+      p.el = document.createElement('div');
+      p.el.className = 'who pop';
+      p.el.innerHTML = `<span class="bub">${mode === 'calc' ? (p.k > 0 ? '+' : '−') + Math.abs(p.k) : label(p.to)}</span>${art(p)}`;
+      inside.appendChild(p.el);
+      riders.push(p);
+      if (mode === 'guest') hintSet.add(p.to);
+    });
+    if (inn.length) {
+      const p = inn[0];
+      const t = mode === 'calc'
+        ? `지금은 ${sayFloor(i)}이에요. ${relText(p.k)}! 몇 층일까요?`
+        : `${sayFloor(p.to)} 가 주세요!`;
+      setTimeout(() => { bud.say(t); }, out.length ? 1400 : 300);
+    } else if (out.length) {
+      bud.say(`${out.length > 1 ? '손님들이' : '손님이'} 잘 내렸어요! ${NB.praise()}`);
+    } else if (riders.length) {
+      const p = riders[0];
+      bud.say(mode === 'calc' ? `아직 아니에요. ${sayFloor(p.from)}에서 ${relText(p.k)}. 손가락으로 한 층씩 세어 봐요.` : `여기는 ${sayFloor(i)}이에요. 손님은 ${sayFloor(p.to)}에 가요.`);
+    }
+    drawRiders(); drawKeys(); drawScore(); renderHall();
+    setTimeout(spawn, 1800);
+  }
+  function carXY() { const r = car.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+  function drawRiders() {
+    if (typeof drawPeople === 'function') drawPeople();
+    $('#riders').innerHTML = riders.map(p => `<span>${NB.cubie({ size: 26, color: p.color, acc: p.acc, delay: 0, shadow: false })}${mode === 'calc' ? `${sayFloor(p.from)}에서 ${relText(p.k)}` : `${sayFloor(p.to)} 가요`}</span>`).join('');
+  }
+  function drawScore() { $('#score').innerHTML = mode === 'free' ? '' : `태워 준 손님 <b>${served}</b>명`; }
+  function clearGuests() {
+    waiting.forEach(p => { p.el.remove(); rows[p.from].querySelector('.call').classList.remove('on'); });
+    riders.forEach(p => p.el.remove());
+    waiting = []; riders = []; hintSet.clear(); drawRiders(); drawKeys(); renderHall();
+  }
+  $('#mode').addEventListener('click', e => {
+    const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === mode) return;
+    mode = b.dataset.m;
+    document.querySelectorAll('#mode [data-m]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    clearGuests(); drawScore(); NB.sfx.tap();
+    if (mode === 'free') bud.say('가고 싶은 층 버튼을 눌러 봐요. 여러 개 눌러도 돼요!');
+    else { bud.say(mode === 'calc' ? '손님이 몇 층 더 가고 싶은지 말해 줘요. 계산해서 눌러 봐요!' : '손님을 태워서 가고 싶은 층에 내려 줘요!'); setTimeout(spawn, 1600); }
+  });
+
+
+  /* ================= 안에서 보기 ================= */
+  const iv = $('#iv'), strip = $('#strip'), hall = $('#hall'), ivpanel = $('#ivpanel'), ivpeople = $('#ivpeople');
+  let view = localStorage.getItem('nblocks.elevView') === 'in' ? 'in' : 'out';
+  strip.innerHTML = ORDER.map((f, i) => i).reverse().map(i => `<div class="band" data-i="${i}"><i></i><b>${ORDER[i] < 0 ? label(i) : ORDER[i] + '층'}</b></div>`).join('');
+  ivpanel.innerHTML = ORDER.map((f, i) => i).reverse().map(i => `<button type="button" data-i="${i}" aria-label="${sayFloor(i)}">${label(i)}</button>`).join('');
+  ivpanel.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) press(+b.dataset.i); });
+  const WALLS = ['#F6E7D7', '#E8F0FA', '#F7EAF0', '#EDF5E6', '#FBF2DA', '#EEEAF8'];
+  function renderHall(i = here()) {
+    const f = ORDER[i];
+    const wait = waiting.filter(p => p.from === i).map(p => `<div class="who"><span class="bub">타고 싶어요!</span>${NB.cubie({ size: 56, color: p.color, acc: p.acc, delay: 0, shadow: false })}</div>`).join('');
+    hall.className = 'hall' + (f < 0 ? ' park' : f === 1 ? ' lobby' : '');
+    if (f < 0) hall.innerHTML = `<span class="sign">지하 ${-f}층 주차장</span><span class="big">🚗</span><div class="hw">${wait}</div><span class="big">🚙</span>`;
+    else if (f === 1) hall.innerHTML = `<span class="sign">1층 현관</span><span class="big">🌳</span><div class="hw">${wait}</div><span class="big">📮</span>`;
+    else {
+      hall.style.setProperty('--wall', WALLS[f % WALLS.length]);
+      const d = k => DECO[(f * 7 + k * 3) % DECO.length];
+      hall.innerHTML = `<span class="sign">${f}층</span><div class="hd"><small>${f}01호</small></div>${f % 3 === 0 ? `<span class="big">${d(1)}</span>` : ''}<div class="hw">${wait}</div>${f % 4 === 1 ? `<span class="big">${d(2)}</span>` : ''}<div class="hd"><small>${f}02호</small></div>`;
+    }
+    if (f < 0 || f === 1) hall.style.removeProperty('--wall');
+  }
+  function drawPeople() {
+    ivpeople.innerHTML = `<div class="who">${NB.cubie({ size: 64, acc: 'crown', delay: 0, shadow: false })}</div>` +
+      riders.map(p => `<div class="who"><span class="bub">${mode === 'calc' ? (p.k > 0 ? '+' : '−') + Math.abs(p.k) : label(p.to)}</span>${NB.cubie({ size: 58, color: p.color, acc: p.acc, delay: 0, shadow: false })}</div>`).join('');
+  }
+  function placeInside() {
+    if (view !== 'in') return;
+    const bh = Math.max(70, strip.parentElement.clientHeight * 0.5);
+    strip.style.setProperty('--bh', bh + 'px');
+    if (strip.dataset.bh !== String(bh)) { strip.dataset.bh = bh; strip.querySelectorAll('.band').forEach(b => b.style.height = bh + 'px'); }
+    const y = strip.parentElement.clientHeight / 2 - ((N - 1 - pos) * bh + bh / 2);
+    strip.style.transform = `translateY(${y}px)`;
+    iv.classList.toggle('moving', phase === 'moving');
+  }
+  function setView(v) {
+    view = v; localStorage.setItem('nblocks.elevView', v);
+    document.querySelectorAll('#view [data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    iv.hidden = v !== 'in'; bs.hidden = v === 'in';
+    document.querySelector('.lcdm').style.visibility = v === 'in' ? 'hidden' : '';
+    renderHall(); drawPeople(); drawLcd(); placeInside();
+  }
+  $('#view').addEventListener('click', e => {
+    const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === view) return;
+    NB.sfx.tap(); setView(b.dataset.v);
+    NB.say(view === 'in' ? '엘리베이터 안이에요. 창문으로 층이 지나가는 걸 봐요.' : '아파트 밖에서 봐요.');
+  });
+
+  /* ================= 시작 ================= */
+  drawLcd(); drawScore();
+  setDoors(true); doorT = OPEN_MS; phase = 'open';
+  placeCar();
+  setView(view);
+  requestAnimationFrame(t => { last = t; requestAnimationFrame(tick); });
+  window.addEventListener('resize', placeCar);
+  NB.ready(() => bud.say('엘리베이터를 타 볼까요? 가고 싶은 층 버튼을 눌러요!'));
+
+  // 시험용
+  window.__nbElev = { press, get pos() { return pos; }, get phase() { return phase; }, get req() { return [...req]; }, ORDER, get waiting() { return waiting; }, get riders() { return riders; }, spawn, get served() { return served; }, setView };
+})();
+</script>
+</body>
+</html>
