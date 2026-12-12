@@ -9,10 +9,11 @@
 
 | 구분 | 파일 | 내용 |
 |---|---|---|
-| 아이 | `index.html` | 홈, 놀이 4개 타일 |
+| 아이 | `index.html` | 홈, 놀이 5개 타일 |
 | 아이 | `numbers.html` | 만들기(큐비 10 = 기차 1), 더하기·빼기 단계 표시, 세기 놀이 |
 | 아이 | `letters.html` | 글자 듣기, 단어 만들기, 따라 쓰기(획 순서대로 채워짐)·혼자 써 보기(채점), 찾기 놀이 |
 | 아이 | `play.html` | 풍선 터뜨리기 (기본 '느긋하게', 속도 자동 조절) |
+| 아이 | `subway.html` | 수도권 지하철 노선도: 출발·도착역 고르기(이름·초성 검색, 지도 누르기, 가고 싶은 곳), 갈아타는 길 여러 개 중 고르기, 들렀다 갈 역, 꼬마 열차 운행·역 안내 음성, 갈아타는 역에서 노선 직접 고르기, 노선 도장 |
 | 아이 | `stickers.html` | 스티커 도감 46종 |
 | 보호자 | `parents.html` | 기록, 나이 설정, 함께하기 카드, 프리미엄, 설정 |
 | 보호자 | `worksheet.html` | A4 인쇄 학습지 |
@@ -56,6 +57,20 @@ PWA(`manifest.webmanifest`, `sw.js`)는 https에서만 동작합니다. 파일�
 
 `assets/glyphs.js`의 영어 대·소문자와 숫자 획 데이터(100×100 상자, 쓰는 순서대로)와 따라 쓰기 방식(빨간 시작점 → 정해진 방향으로 손가락이 닿은 만큼 채워짐)은 kids-lab의 `shared/glyphs.js`, `shared/trace.js`를 옮겨 온 것입니다.
 
+## 지하철 노선 데이터
+
+`assets/subway.json`(노선 25개, 역 662개)은 OpenStreetMap 기반 데이터로, **© OpenStreetMap contributors, ODbL 1.0** 입니다. npm 패키지 `korea-mcp`(MIT)의 `data/subway.json`을 받아 `tools/build_subway.py`로 가공했습니다(급행 간선 제외, 이름이 같은 서로 다른 역 분리: 5호선/경의·중앙선 `양평`, 2호선/경의·중앙선 `신촌`).
+
+- ODbL에 따라 출처 표시를 지도 아래와 이 문서에 두었고, 가공한 `assets/subway.json`도 같은 ODbL로 배포됩니다.
+- 지도는 위경도를 도심이 넓어지게 변환해 직접 그린 그림이며, 공식 노선도 디자인을 옮기지 않았습니다. 실제 위치·운행(급행, 시간, 운행 구간)과 다를 수 있습니다.
+- 노선 색은 데이터에 들어 있는 값을 씁니다(자기부상철도만 데이터에 색이 없어 임의 지정).
+- 탄 노선·가 본 역 기록은 `localStorage` 키 `nblocks.subway`에만 저장합니다.
+
+```bash
+npm pack korea-mcp && tar xzf korea-mcp-*.tgz
+python3 tools/build_subway.py --src package/data/subway.json
+```
+
 ## 글꼴
 
 | 글꼴 | 용도 | 라이선스 |
@@ -65,7 +80,7 @@ PWA(`manifest.webmanifest`, `sw.js`)는 https에서만 동작합니다. 파일�
 | Fredoka | 숫자, 영문, 버튼 | OFL |
 | Andika | 알파벳 | OFL |
 
-라이선스 전문은 `assets/fonts/licenses/`에 있습니다. 용량을 줄이려고 사이트에 쓰는 글자만 서브셋했습니다. 문구를 바꾼 뒤에는 다시 만들어야 합니다.
+라이선스 전문은 `assets/fonts/licenses/`에 있습니다. 용량을 줄이려고 사이트에 쓰는 글자(역 이름 포함)만 서브셋했습니다. 문구를 바꾼 뒤에는 다시 만들어야 합니다.
 
 ```bash
 pip install fonttools brotli

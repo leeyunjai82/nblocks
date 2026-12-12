@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>지하철 · nblocks</title>
+<meta name="description" content="수도권 지하철 노선도에서 출발역과 도착역을 고르고, 꼬마 열차를 타고 갈아타며 정거장을 세어요">
+<meta name="theme-color" content="#F8F7F4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/core.css">
+<style>
+  main{max-width:1320px}
+  .wrap{display:grid; grid-template-columns:minmax(330px,380px) 1fr; gap:16px; align-items:start}
+  .plan{display:flex; flex-direction:column; gap:14px; padding:20px}
+  .plan .buddy{min-height:76px}
+  .plan .buddy .bubble{font-size:18px}
+  body.riding .plan .trip, body.riding .plan .places, body.riding .plan .routes, body.riding .plan .via{opacity:.45; pointer-events:none}
+
+  /* 출발 · 도착 입력 */
+  .trip{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center}
+  .flds{display:flex; flex-direction:column; gap:8px}
+  .fld{position:relative; display:flex; align-items:center; gap:10px; background:var(--sunk); border-radius:var(--r-md); padding:0 8px 0 14px; min-height:64px}
+  .fld .tag{flex:none; font:700 15px var(--f-ui); padding:4px 10px; border-radius:var(--r-pill); color:#fff}
+  .fld.from .tag{background:var(--blue-btn)} .fld.to .tag{background:var(--coral-t)}
+  .fld input{flex:1; min-width:0; width:100%; border:0; background:transparent; font:700 21px var(--f-body); color:var(--ink); padding:14px 0; outline:none}
+  .fld input::placeholder{color:var(--ink-3); font-weight:500; font-size:17px}
+  .fld:focus-within{box-shadow:0 0 0 3px var(--accent)}
+  .fld .x{flex:none; width:40px; height:40px; border:0; border-radius:50%; background:transparent; color:var(--ink-3); cursor:pointer; display:flex; align-items:center; justify-content:center}
+  .fld .x .ico{width:20px; height:20px}
+  .swap{width:52px; height:52px; border:0; border-radius:50%; background:var(--surface); box-shadow:var(--sh-1),var(--press); cursor:pointer; font:700 24px var(--f-ui); color:var(--ink-2)}
+  .sug{position:absolute; left:0; right:0; top:calc(100% + 6px); z-index:30; margin:0; padding:6px; list-style:none; background:var(--surface); border-radius:var(--r-md); box-shadow:var(--sh-2); max-height:340px; overflow:auto}
+  .sug li{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--r-sm); cursor:pointer; font:700 19px var(--f-body)}
+  .sug li[aria-selected="true"],.sug li:hover{background:var(--sunk)}
+  .sug li .lns{margin-left:auto}
+  .sug .none{color:var(--ink-3); font-weight:500; cursor:default}
+
+  /* 노선 표시 칩 */
+  .lns{display:inline-flex; gap:3px; flex-wrap:wrap}
+  .ln{display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:24px; padding:0 7px; border-radius:12px;
+      background:var(--c); color:#fff; font:700 13px/1 var(--f-ui); font-style:normal; white-space:nowrap}
+  .ln.n{width:24px; padding:0}
+  .ln.lt{color:var(--ink)}
+
+  /* 가고 싶은 곳 */
+  .places{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+  .places button{border:0; cursor:pointer; background:var(--sunk); border-radius:var(--r-md); padding:8px 4px 6px; display:flex; flex-direction:column; align-items:center; gap:2px; font:600 14px var(--f-body); color:var(--ink-2); min-height:76px; transition:transform var(--t-tap)}
+  .places button span{font-size:30px; line-height:1.15}
+  .places button:active{transform:scale(.95)}
+  .places .dice{background:var(--sun-tint)}
+
+  /* 길 고르기 */
+  .routes{display:flex; flex-direction:column; gap:10px}
+  .routes:empty{display:none}
+  .rc{border:0; cursor:pointer; text-align:left; background:var(--sunk); border-radius:var(--r-md); padding:12px 14px; display:flex; flex-direction:column; gap:8px; color:var(--ink); transition:box-shadow var(--t-ui)}
+  .rc[aria-pressed="true"]{background:var(--surface); box-shadow:0 0 0 3px var(--accent),var(--sh-1)}
+  .rc .t{font:700 15px var(--f-ui); color:var(--accent-t)}
+  .rc .legs{display:flex; align-items:center; flex-wrap:wrap; gap:6px; font:700 16px var(--f-body)}
+  .rc .legs .ar{color:var(--ink-3)}
+  .rc .legs small{font:600 13px var(--f-body); color:var(--ink-2)}
+  .rc .meta{font:500 15px var(--f-body); color:var(--ink-2)}
+  .rc .meta b{color:var(--ink); font-weight:700}
+  .via{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+  .via .chipv{display:inline-flex; align-items:center; gap:6px; background:var(--sun-tint); border-radius:var(--r-pill); padding:6px 8px 6px 14px; font:700 16px var(--f-body)}
+  .via .chipv button{border:0; background:transparent; cursor:pointer; color:var(--ink-2); display:flex}
+  .go{width:100%}
+  .go .ico{width:30px; height:30px}
+
+  /* 지도 */
+  .mapwrap{position:relative}
+  .map{position:relative; height:calc(100vh - 150px); min-height:520px; border-radius:var(--r-lg); overflow:hidden; background:#FBFAF7;
+       box-shadow:var(--sh-1); touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab}
+  .map.drag{cursor:grabbing}
+  .map > svg{position:absolute; inset:0; width:100%; height:100%; display:block}
+  #base{transition:opacity var(--t-ui)}
+  .map.focus #base{opacity:.22}
+  .map.only #gl path:not(.on){opacity:.12}
+  .map.only #gd{opacity:.35}
+  .ln-path{fill:none; stroke-width:4.5px; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke}
+  .ln-path.on{stroke-width:7px}
+  .d{fill:none; stroke-linecap:round; vector-effect:non-scaling-stroke}
+  #glbl text{font-family:var(--f-body); font-weight:600; fill:var(--ink); paint-order:stroke; stroke:#FBFAF7; stroke-linejoin:round; pointer-events:none}
+  #glbl text.t{font-weight:800}
+  #glbl text.r{font-weight:800; fill:var(--ink)}
+  #glbl text.hide{display:none}
+  .rt{fill:none; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke}
+
+  /* 지도 위 버튼 */
+  .mapbtns{position:absolute; right:12px; top:12px; display:flex; flex-direction:column; gap:8px; z-index:5}
+  .mapbtns button{width:52px; height:52px; border:0; border-radius:16px; background:var(--surface); box-shadow:var(--sh-1); cursor:pointer; display:flex; align-items:center; justify-content:center; font:700 26px var(--f-ui); color:var(--ink)}
+  .mapbtns button .ico{width:26px; height:26px}
+  .mapbtns .follow{background:var(--accent-btn); color:#fff}
+
+  /* 역 말풍선 */
+  .spop{position:absolute; z-index:8; transform:translate(-50%,calc(-100% - 16px)); background:var(--surface); border-radius:var(--r-md); box-shadow:var(--sh-2); padding:12px; min-width:220px; text-align:center}
+  .spop::after{content:""; position:absolute; left:50%; bottom:-9px; margin-left:-9px; border:9px solid transparent; border-bottom:0; border-top-color:var(--surface)}
+  .spop .nm{font:800 22px var(--f-body); display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap}
+  .spop .row{justify-content:center; margin-top:10px; gap:8px; flex-wrap:nowrap}
+  .spop .btn{min-height:52px; padding:0 14px; font-size:17px; border-radius:var(--r-md); white-space:nowrap}
+  .spop .btn.from{background:var(--blue-btn); color:#fff} .spop .btn.to{background:var(--coral); color:var(--ink)}
+
+  /* 꼬마 열차 */
+  #train{position:absolute; left:0; top:0; z-index:6; pointer-events:none; --lc:#537DDB}
+  #train .car{position:absolute; left:0; top:0; width:68px; height:50px; will-change:transform}
+  #train .car .flip{width:100%; height:100%; transition:transform .25s}
+  #train .car.l .flip{transform:scaleX(-1)}
+  #train .car.tail{width:56px; height:42px}
+  #train .bob{animation:bob .5s ease-in-out infinite alternate}
+  #train.stop .bob, #train.stop .wh{animation-play-state:paused}
+  @keyframes bob{to{transform:translateY(-2px)}}
+  #train .wh{transform-box:fill-box; transform-origin:center; animation:spin .6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #train .drv{position:absolute; left:42px; top:-7px; width:22px; transition:left .25s}
+  #train .car.l .drv{left:4px}
+  #train .cnt{position:absolute; left:0; top:0; min-width:34px; height:34px; padding:0 8px; border-radius:17px; background:var(--sun);
+      font:700 20px/34px var(--f-ui); text-align:center; color:var(--ink); box-shadow:var(--sh-1)}
+  #train .cnt.bump{animation:bump .5s var(--e-spring)}
+
+  /* 운행 정보 */
+  .ride{position:absolute; left:12px; right:12px; bottom:12px; z-index:7; background:var(--surface); border-radius:var(--r-lg); box-shadow:var(--sh-2); padding:14px 16px; display:flex; flex-direction:column; gap:10px}
+  .ride .top{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .ride .now{flex:1; min-width:180px; font:700 20px var(--f-body); display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .ride .now small{font:500 15px var(--f-body); color:var(--ink-2)}
+  .ride .ctl{display:flex; gap:8px; align-items:center}
+  .ride .ctl .seg{margin:0}
+  .ride .ctl .seg button{min-height:48px; padding:0 12px; font-size:16px}
+  .ride .ctl .btn{min-height:52px; padding:0 16px; font-size:17px}
+  .track{display:flex; gap:3px; align-items:center; flex-wrap:wrap}
+  .track i{width:14px; height:14px; border-radius:50%; background:var(--line); flex:none}
+  .track i.on{background:var(--sun)}
+  .track i.tr{box-shadow:0 0 0 2px var(--ink) inset}
+  .track i.cur{transform:scale(1.35); background:var(--accent)}
+  .choose{display:flex; flex-direction:column; gap:10px; background:var(--sun-tint); border-radius:var(--r-md); padding:12px}
+  .choose .q{font:700 19px var(--f-body)}
+  .choose .opts{display:flex; gap:10px; flex-wrap:wrap}
+  .choose .opt{position:relative; border:0; cursor:pointer; min-height:64px; padding:0 18px; border-radius:var(--r-md); background:var(--surface); box-shadow:var(--sh-1),var(--press);
+      display:flex; align-items:center; gap:8px; font:700 18px var(--f-body); color:var(--ink)}
+  .choose .opt .ln{height:30px; min-width:30px; border-radius:15px; font-size:15px}
+  .choose .opt.rec{box-shadow:0 0 0 3px var(--accent),var(--press)}
+  .choose .opt .badge{position:absolute; top:-10px; right:-6px; background:var(--accent-btn); color:#fff; font:700 12px var(--f-ui); padding:2px 8px; border-radius:var(--r-pill)}
+  .done{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .done .big{font:700 24px var(--f-head)}
+
+  /* 노선 · 도장 */
+  .under{display:flex; flex-direction:column; gap:10px; margin-top:12px}
+  .legend{display:flex; flex-wrap:wrap; gap:6px}
+  .legend button{border:0; cursor:pointer; background:var(--surface); border-radius:var(--r-pill); padding:5px 10px 5px 5px; display:inline-flex; align-items:center; gap:6px; font:600 14px var(--f-body); color:var(--ink-2); box-shadow:var(--sh-1)}
+  .legend button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+  .legend button.got::after{content:"★"; color:#DBA751; font-size:14px}
+  .mine{font:600 15px var(--f-body); color:var(--ink-2)}
+  .mine b{color:var(--ink)}
+  .credit{font-size:13px; color:var(--ink-3); margin:0}
+  .credit a{color:inherit}
+
+  @media (max-width:980px){
+    .wrap{grid-template-columns:minmax(0,1fr)}
+    .map{height:64vh; min-height:400px}
+    .places{grid-template-columns:repeat(6,1fr)}
+  }
+  @media (max-width:560px){
+    .places{grid-template-columns:repeat(4,1fr)}
+    .ride{left:8px; right:8px; bottom:8px; padding:12px}
+    .ride .ctl{width:100%; justify-content:space-between; gap:6px}
+    .ride .ctl .seg button{padding:0 9px; min-width:0}
+    .ride .ctl .btn{padding:0 12px; min-width:0}
+    .ride .now{font-size:18px}
+    .mapbtns button{width:46px; height:46px}
+  }
+</style>
+</head>
+<body class="subway">
+<main>
+  <div class="wrap">
+    <section class="panel plan" id="plan">
+      <div id="buddy"></div>
+      <div class="trip">
+        <div class="flds">
+          <div class="fld from"><span class="tag">출발</span><input id="inFrom" placeholder="역 이름 · 초성(ㄱㄴ)" autocomplete="off" enterkeyhint="next"><button class="x" type="button" data-clear="from" aria-label="출발역 지우기"></button><ul class="sug" hidden></ul></div>
+          <div class="fld to"><span class="tag">도착</span><input id="inTo" placeholder="역 이름 · 초성(ㄱㄴ)" autocomplete="off" enterkeyhint="go"><button class="x" type="button" data-clear="to" aria-label="도착역 지우기"></button><ul class="sug" hidden></ul></div>
+        </div>
+        <button class="swap" id="swap" type="button" aria-label="출발역과 도착역 바꾸기">⇅</button>
+      </div>
+      <div class="places" id="places"></div>
+      <div class="via" id="via"></div>
+      <div class="routes" id="routes"></div>
+      <button class="btn big primary go" id="go" type="button" hidden></button>
+    </section>
+
+    <section class="mapwrap">
+      <div class="map" id="map">
+        <svg id="svg" aria-label="수도권 지하철 노선도">
+          <g id="world">
+            <g id="base"><g id="gl"></g><g id="gd"></g></g>
+            <g id="groute"></g>
+            <g id="glbl"></g>
+          </g>
+        </svg>
+        <div id="train" hidden></div>
+        <div class="spop" id="spop" hidden></div>
+        <div class="mapbtns">
+          <button id="zin" type="button" aria-label="크게 보기">+</button>
+          <button id="zout" type="button" aria-label="작게 보기">−</button>
+          <button id="zall" type="button" aria-label="전체 보기"></button>
+          <button id="zfol" class="follow" type="button" aria-label="열차 따라가기" hidden></button>
+        </div>
+        <div class="ride" id="ride" hidden></div>
+      </div>
+      <div class="under">
+        <div class="mine" id="mine"></div>
+        <div class="legend" id="legend" aria-label="노선 목록"></div>
+        <p class="credit">노선 자료: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, ODbL 1.0 · 어린이용으로 단순하게 그린 그림이라 실제 위치·운행과 다를 수 있어요.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(async () => {
+  'use strict';
+  NB.mount('subway');
+  const $ = s => document.querySelector(s);
+  const I = NB.icon;
+  const bud = NB.buddy($('#buddy'));
+  const D = await fetch('assets/subway.json').then(r => r.json());
+
+  /* ================= 자료 ================= */
+  const LN = D.lines.map((l, i) => ({ ...l, i, light: /^#(B4C7E7|BACC50|E8B32B|F4A462|ECA300|A49D87)$/i.test(l.c) }));
+  const NL = LN.length;
+  const ST = D.st.map(([id, lat, lon, ls], i) => ({ i, id, name: id.split('#')[0], lat, lon, ls }));
+  const adj = ST.map(() => []);
+  D.ed.forEach(([a, b, l]) => { adj[a].push({ t: b, l }); adj[b].push({ t: a, l }); });
+  const isTr = s => ST[s].ls.length > 1;
+  const yeok = s => ST[s].name.endsWith('역') ? ST[s].name : ST[s].name + '역';
+  // 받침에 따라 조사 고르기(숫자·영문 끝도 읽는 소리 기준)
+  function jo(w, a, b) {
+    const c = w.charCodeAt(w.length - 1);
+    let fin, rieul;
+    if (c >= 0xAC00 && c <= 0xD7A3) { const f = (c - 0xAC00) % 28; fin = f > 0; rieul = f === 8; }
+    else { const ch = w.slice(-1).toUpperCase(); fin = '013678LMNR'.includes(ch); rieul = '178L'.includes(ch); }
+    if (a === '으로') return w + (fin && !rieul ? '으로' : '로');
+    return w + (fin ? a : b);
+  }
+  const lineSay = l => LN[l].ko;
+
+  // 투영: 서울 도심을 넓게, 먼 곳은 좁게(각도 유지 어안 변환)
+  const LAT0 = 37.553, LON0 = 126.99, KX = 111.32 * Math.cos(LAT0 * Math.PI / 180), KY = 110.95;
+  ST.forEach(s => {
+    const ex = (s.lon - LON0) * KX, ny = (LAT0 - s.lat) * KY;
+    const r = Math.hypot(ex, ny), f = r ? 34 * Math.log(1 + r / 7) / r : 0;
+    s.x = ex * f; s.y = ny * f;
+  });
+
+  const chip = l => {
+    const L = LN[l];
+    return `<i class="ln${/^\d$/.test(L.s) ? ' n' : ''}${L.light ? ' lt' : ''}" style="--c:${L.c}" title="${L.ko}">${L.s}</i>`;
+  };
+  const chips = ls => `<span class="lns">${ls.map(chip).join('')}</span>`;
+
+  /* ================= 기록(이 기기에만) ================= */
+  const MK = 'nblocks.subway';
+  const M = Object.assign({ lines: {}, st: [], trips: 0, from: null }, JSON.parse(localStorage.getItem(MK) || '{}'));
+  const saveM = () => { try { localStorage.setItem(MK, JSON.stringify(M)); } catch (e) { /* 저장 불가 */ } };
+
+  /* ================= 지도 그리기 ================= */
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
+  const P = n => n.toFixed(2);
+  const dotD = list => list.map(s => `M${P(ST[s].x)} ${P(ST[s].y)}h0`).join('');
+  const gl = $('#gl'), gd = $('#gd'), glbl = $('#glbl'), groute = $('#groute');
+  const linePaths = LN.map(L => {
+    const d = D.ed.filter(e => e[2] === L.i).map(([a, b]) => `M${P(ST[a].x)} ${P(ST[a].y)}L${P(ST[b].x)} ${P(ST[b].y)}`).join('');
+    return el('path', { class: 'ln-path', stroke: L.c, d }, gl);
+  });
+  // 일반역: 노선색 테두리 + 흰 속, 환승역: 진한 테두리 + 흰 속 (길이 0 선의 둥근 끝 = 원)
+  LN.forEach(L => {
+    const list = ST.filter(s => !isTr(s.i) && s.ls[0] === L.i).map(s => s.i);
+    if (list.length) el('path', { class: 'd', stroke: L.c, 'stroke-width': 8, d: dotD(list) }, gd);
+  });
+  el('path', { class: 'd', stroke: '#fff', 'stroke-width': 4, d: dotD(ST.filter(s => !isTr(s.i)).map(s => s.i)) }, gd);
+  el('path', { class: 'd', stroke: '#242A39', 'stroke-width': 11, d: dotD(ST.filter(s => isTr(s.i)).map(s => s.i)) }, gd);
+  el('path', { class: 'd', stroke: '#fff', 'stroke-width': 6.5, d: dotD(ST.filter(s => isTr(s.i)).map(s => s.i)) }, gd);
+  const labels = ST.map(s => {
+    const t = el('text', { x: P(s.x), y: P(s.y), dy: '.36em', class: isTr(s.i) ? 't' : '' }, glbl);
+    t.textContent = s.name;
+    s.w = [...s.name].reduce((a, c) => a + (c.charCodeAt(0) > 0x3000 ? 1 : 0.62), 0);
+    return t;
+  });
+
+  /* ================= 보기(이동·확대) ================= */
+  const map = $('#map'), world = $('#world');
+  const V = { s: 1, x: 0, y: 0 };
+  let minS = 0.1, maxS = 60, lastCullS = -1;
+  const FS = 13;
+  function apply() {
+    world.setAttribute('transform', `matrix(${V.s} 0 0 ${V.s} ${V.x} ${V.y})`);
+    glbl.setAttribute('font-size', FS / V.s);
+    glbl.setAttribute('stroke-width', 3.4 / V.s);
+    if (Math.abs(V.s - lastCullS) / V.s > 0.04) cullSoon();
+    placeOverlays();
+  }
+  function bbox(list) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    list.forEach(i => { const s = ST[i]; x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); });
+    return [x0, y0, x1, y1];
+  }
+  let anim = null;
+  function fit(list, pad = 60, now = false, maxZoom = minS * 25) {
+    const [x0, y0, x1, y1] = bbox(list), W = map.clientWidth, H = map.clientHeight;
+    const ride = !$('#ride').hidden ? $('#ride').offsetHeight + 12 : 0;
+    const s = Math.min(maxZoom, Math.max(minS, Math.min((W - pad * 2) / Math.max(1, x1 - x0), (H - ride - pad * 2) / Math.max(1, y1 - y0))));
+    const to = { s, x: W / 2 - (x0 + x1) / 2 * s, y: (H - ride) / 2 - (y0 + y1) / 2 * s };
+    if (now || NB_reduced()) { Object.assign(V, to); apply(); return; }
+    const from = { ...V }, t0 = performance.now();
+    anim = t => { const k = Math.min(1, (t - t0) / 450), e = 1 - Math.pow(1 - k, 3);
+      V.s = from.s * Math.pow(to.s / from.s, e); V.x = from.x + (to.x - from.x) * e; V.y = from.y + (to.y - from.y) * e; apply(); if (k >= 1) anim = null; };
+    if (!ride) { const loop = t => { if (anim && !ride) { anim(t); requestAnimationFrame(loop); } }; requestAnimationFrame(loop); }
+  }
+  function NB_reduced() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function zoomAt(f, cx, cy) {
+    const s = Math.min(maxS, Math.max(minS, V.s * f)); f = s / V.s;
+    V.x = cx - (cx - V.x) * f; V.y = cy - (cy - V.y) * f; V.s = s; apply();
+  }
+  const ALL = ST.map(s => s.i);
+  const CORE = ST.filter(s => Math.hypot(s.x, s.y) < 28).map(s => s.i);
+  function setLimits() {
+    const [x0, y0, x1, y1] = bbox(ALL);
+    minS = Math.min(map.clientWidth / (x1 - x0), map.clientHeight / (y1 - y0)) * 0.8;
+    maxS = minS * 70;
+  }
+
+  // 이름표 겹침 정리: 우선순위(경로 > 환승 > 일반) 순서로 오른쪽, 안 되면 왼쪽
+  let prio = [];
+  function buildPrio() {
+    const onRoute = new Set(route ? route.legs.flatMap(g => g.st) : []);
+    prio = ST.map(s => s.i).sort((a, b) => (onRoute.has(b) - onRoute.has(a)) || (ST[b].ls.length - ST[a].ls.length) || (ST[a].name.length - ST[b].name.length));
+    prio.onRoute = onRoute;
+  }
+  let cullT = 0;
+  function cullSoon() { clearTimeout(cullT); cullT = setTimeout(cull, 60); }
+  function cull() {
+    lastCullS = V.s;
+    const k = V.s, fs = FS, cell = 64, grid = new Map(), boxes = [];
+    const hit = (b) => {
+      for (let gx = Math.floor(b[0] / cell); gx <= Math.floor(b[2] / cell); gx++)
+        for (let gy = Math.floor(b[1] / cell); gy <= Math.floor(b[3] / cell); gy++) {
+          const c = grid.get(gx + ',' + gy); if (!c) continue;
+          for (const o of c) if (b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) return true;
+        }
+      return false;
+    };
+    const put = (b) => {
+      for (let gx = Math.floor(b[0] / cell); gx <= Math.floor(b[2] / cell); gx++)
+        for (let gy = Math.floor(b[1] / cell); gy <= Math.floor(b[3] / cell); gy++) {
+          const key = gx + ',' + gy; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(b);
+        }
+    };
+    ST.forEach(s => put([s.x * k - 5, s.y * k - 5, s.x * k + 5, s.y * k + 5]));
+    const focus = prio.onRoute && prio.onRoute.size;
+    for (const i of prio) {
+      const s = ST[i], t = labels[i], sx = s.x * k, sy = s.y * k, w = s.w * fs + 4, h = fs + 4;
+      const onR = focus && prio.onRoute.has(i);
+      t.classList.toggle('r', !!onR);
+      if (focus && !onR && k < minS * 6) { t.classList.add('hide'); continue; }
+      const R = [sx + 8, sy - h / 2, sx + 8 + w, sy + h / 2], Lb = [sx - 8 - w, sy - h / 2, sx - 8, sy + h / 2];
+      // 내 점과는 겹쳐도 되도록 박스를 점 바깥에서 시작
+      if (!hit(R)) { put(R); t.setAttribute('text-anchor', 'start'); t.setAttribute('dx', '.72em'); t.classList.remove('hide'); }
+      else if (!hit(Lb)) { put(Lb); t.setAttribute('text-anchor', 'end'); t.setAttribute('dx', '-.72em'); t.classList.remove('hide'); }
+      else t.classList.add('hide');
+    }
+  }
+
+  // 끌기 · 두 손가락 확대 · 휠 · 누르기
+  const ptr = new Map();
+  let drag = null, pinch = null, follow = false;
+  const local = e => { const r = map.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const svg = $('#svg');
+  svg.addEventListener('pointerdown', e => {
+    svg.setPointerCapture(e.pointerId);
+    ptr.set(e.pointerId, local(e));
+    anim = null;
+    if (ptr.size === 1) { const [x, y] = local(e); drag = { x, y, vx: V.x, vy: V.y, t: performance.now(), moved: 0 }; }
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: V.s, cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, vx: V.x, vy: V.y }; if (drag) drag.moved = 99; }
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!ptr.has(e.pointerId)) return;
+    ptr.set(e.pointerId, local(e));
+    if (pinch && ptr.size >= 2) {
+      const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const s = Math.min(maxS, Math.max(minS, pinch.s * d / pinch.d)), f = s / pinch.s;
+      const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+      V.s = s; V.x = cx - (pinch.cx - pinch.vx) * f; V.y = cy - (pinch.cy - pinch.vy) * f; apply(); stopFollow();
+    } else if (drag) {
+      const [x, y] = local(e);
+      drag.moved = Math.max(drag.moved, Math.hypot(x - drag.x, y - drag.y));
+      if (drag.moved > 6) { map.classList.add('drag'); V.x = drag.vx + x - drag.x; V.y = drag.vy + y - drag.y; apply(); stopFollow(); }
+    }
+  });
+  const up = e => {
+    if (!ptr.has(e.pointerId)) return;
+    const p = ptr.get(e.pointerId);
+    ptr.delete(e.pointerId);
+    if (ptr.size < 2) pinch = null;
+    if (ptr.size === 0) {
+      map.classList.remove('drag');
+      if (drag && drag.moved <= 6 && performance.now() - drag.t < 600 && e.type === 'pointerup') tapAt(p[0], p[1]);
+      drag = null;
+    } else if (ptr.size === 1) { const [x, y] = [...ptr.values()][0]; drag = { x, y, vx: V.x, vy: V.y, t: 0, moved: 99 }; }
+  };
+  svg.addEventListener('pointerup', up);
+  svg.addEventListener('pointercancel', up);
+  svg.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = local(e); zoomAt(Math.exp(-e.deltaY * 0.0016), x, y); stopFollow(); }, { passive: false });
+  $('#zin').addEventListener('click', () => { zoomAt(1.6, map.clientWidth / 2, map.clientHeight / 2); });
+  $('#zout').addEventListener('click', () => { zoomAt(1 / 1.6, map.clientWidth / 2, map.clientHeight / 2); });
+  $('#zall').innerHTML = I('target');
+  $('#zall').addEventListener('click', () => { stopFollow(); fit(route ? route.legs.flatMap(g => g.st) : ALL, 40); });
+  $('#zfol').innerHTML = I('train');
+  $('#zfol').addEventListener('click', () => { follow = true; $('#zfol').hidden = true; });
+  function stopFollow() { if (ride && follow) { follow = false; $('#zfol').hidden = false; } }
+
+  function nearest(px, py, r = 26) {
+    let best = -1, bd = r;
+    ST.forEach(s => { const d = Math.hypot(s.x * V.s + V.x - px, s.y * V.s + V.y - py); if (d < bd) { bd = d; best = s.i; } });
+    return best;
+  }
+
+  /* ================= 역 말풍선 ================= */
+  const spop = $('#spop');
+  let popAt = -1, viaMode = false;
+  function tapAt(px, py) {
+    const s = nearest(px, py);
+    if (s < 0) { closePop(); return; }
+    openPop(s);
+  }
+  function openPop(s) {
+    popAt = s;
+    NB.sfx.tap();
+    const busy = !!ride;
+    spop.innerHTML = `<div class="nm">${ST[s].name}${chips(ST[s].ls)}</div>` + (busy ? '' :
+      viaMode ? `<div class="row"><button class="btn reward" data-act="via">여기 들르기</button></div>` :
+      `<div class="row"><button class="btn from" data-act="from">여기서 출발</button><button class="btn to" data-act="to">여기로 도착</button></div>`);
+    spop.hidden = false;
+    placeOverlays();
+    NB.say(`${yeok(s)}${isTr(s) ? `. ${jo(ST[s].ls.map(lineSay).join(', '), '이', '가')} 지나가요` : ''}`);
+  }
+  function closePop() { popAt = -1; spop.hidden = true; }
+  spop.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const s = popAt; closePop();
+    if (b.dataset.act === 'via') { setVia(s); return; }
+    setEnd(b.dataset.act, s);
+  });
+
+  /* ================= 역 찾기(이름 · 초성) ================= */
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const cho = str => [...str].map(c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
+  ST.forEach(s => { s.key = s.name.replace(/[·\s]/g, ''); s.cho = cho(s.key); });
+  function search(q) {
+    q = q.replace(/[\s·]/g, '').replace(/역$/, '');
+    if (!q) return [];
+    const jamo = /^[ㄱ-ㅎ]+$/.test(q), out = [];
+    ST.forEach(s => {
+      let sc = -1;
+      if (s.key === q) sc = 0;
+      else if (s.key.startsWith(q)) sc = 1;
+      else if (s.key.includes(q)) sc = 2;
+      else if (jamo && s.cho.startsWith(q)) sc = 1;
+      else if (jamo && s.cho.includes(q)) sc = 3;
+      else if (/[ㄱ-ㅎ]$/.test(q) && q.length > 1 && s.key.startsWith(q.slice(0, -1)) && s.cho[q.length - 1] === q.slice(-1)) sc = 1;
+      if (sc >= 0) out.push([sc, -s.ls.length, s.name.length, s.i]);
+    });
+    return out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).slice(0, 8).map(x => x[3]);
+  }
+  const ends = { from: null, to: null };
+  const inputs = { from: $('#inFrom'), to: $('#inTo') };
+  for (const k of ['from', 'to']) {
+    const inp = inputs[k], ul = inp.parentElement.querySelector('.sug');
+    let list = [], sel = 0;
+    const draw = () => {
+      ul.innerHTML = list.length ? list.map((s, j) => `<li role="option" data-s="${s}" aria-selected="${j === sel}">${ST[s].name}${chips(ST[s].ls)}</li>`).join('')
+        : `<li class="none">그런 역이 없어요</li>`;
+      ul.hidden = !inp.value.trim();
+    };
+    inp.addEventListener('input', () => { list = search(inp.value); sel = 0; draw(); });
+    inp.addEventListener('focus', () => { if (inp.value && ends[k] == null) { list = search(inp.value); draw(); } else if (ends[k] != null) inp.select(); });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { sel = Math.min(list.length - 1, sel + 1); draw(); e.preventDefault(); }
+      if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); }
+      if (e.key === 'Enter' && !e.isComposing) { if (list[sel] != null) { setEnd(k, list[sel]); inp.blur(); } e.preventDefault(); }
+      if (e.key === 'Escape') ul.hidden = true;
+    });
+    inp.addEventListener('blur', () => setTimeout(() => { ul.hidden = true; if (ends[k] != null) inp.value = ST[ends[k]].name; }, 160));
+    ul.addEventListener('pointerdown', e => { const li = e.target.closest('[data-s]'); if (li) { e.preventDefault(); setEnd(k, +li.dataset.s); inp.blur(); } });
+  }
+  document.querySelectorAll('.fld').forEach(f => f.addEventListener('click', e => { if (!e.target.closest('button,li')) f.querySelector('input').focus(); }));
+  document.querySelectorAll('[data-clear]').forEach(b => {
+    b.innerHTML = I('close');
+    b.addEventListener('click', e => { e.preventDefault(); const k = b.dataset.clear; ends[k] = null; inputs[k].value = ''; inputs[k].focus(); update(); });
+  });
+  $('#swap').addEventListener('click', () => {
+    NB.sfx.up();
+    [ends.from, ends.to] = [ends.to, ends.from];
+    for (const k of ['from', 'to']) inputs[k].value = ends[k] != null ? ST[ends[k]].name : '';
+    update(true);
+  });
+
+  /* ================= 가고 싶은 곳 ================= */
+  const PLACES = [
+    ['🦁', '동물원', '대공원'], ['🎢', '놀이공원', '잠실'], ['✈️', '공항', '김포공항'], ['🏯', '궁궐', '경복궁'],
+    ['🌊', '바다', '오이도'], ['⚾', '야구장', '종합운동장'], ['🌳', '숲', '서울숲'], ['🚄', '기차역', '서울'],
+    ['⛰️', '산', '도봉산'], ['⚽', '축구장', '월드컵경기장'], ['🛫', '큰 공항', '인천공항1터미널'],
+  ].filter(p => ST.some(s => s.id === p[2]));
+  $('#places').innerHTML = PLACES.map(([e, n, s]) => `<button type="button" data-st="${s}" data-say="${n}"><span>${e}</span>${n}</button>`).join('') +
+    `<button type="button" class="dice" data-dice="1"><span>🎲</span>아무 데나</button>`;
+  $('#places').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    let s;
+    if (b.dataset.dice) {
+      do { s = Math.floor(Math.random() * ST.length); } while (s === ends.from || s === ends.to);
+    } else s = ST.find(x => x.id === b.dataset.st).i;
+    NB.hop(b);
+    setEnd(ends.from == null && b.dataset.dice ? 'from' : 'to', s, b.dataset.say);
+  });
+
+  /* ================= 길 찾기 ================= */
+  // 상태 = (역, 노선). 한 정거장 = 1, 갈아타기 = pen. ban 역에서는 갈아타기 금지
+  function dijkstra(starts, goal, pen, ban = new Set()) {
+    const N = ST.length * NL, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
+    const H = [];
+    const push = (d, u) => { H.push([d, u]); let i = H.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+    const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return top; };
+    starts.forEach(({ s, l, c = 0, from = -1 }) => { const u = s * NL + l; if (c < dist[u]) { dist[u] = c; prev[u] = from; push(c, u); } });
+    while (H.length) {
+      const [d, u] = pop();
+      if (d > dist[u]) continue;
+      const s = Math.floor(u / NL), l = u % NL;
+      if (s === goal) {
+        const nodes = []; for (let v = u; v >= 0; v = prev[v]) nodes.push(v);
+        return toRoute(nodes.reverse().map(v => [Math.floor(v / NL), v % NL]));
+      }
+      for (const { t, l: el } of adj[s]) if (el === l) { const v = t * NL + l, nd = d + 1; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push(nd, v); } }
+      if (!ban.has(s)) for (const l2 of ST[s].ls) if (l2 !== l) { const v = s * NL + l2, nd = d + pen; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push(nd, v); } }
+    }
+    return null;
+  }
+  function toRoute(nodes) {
+    const legs = [];
+    nodes.forEach(([s, l]) => {
+      const g = legs[legs.length - 1];
+      if (g && g.l === l) g.st.push(s); else legs.push({ l, st: [s] });
+    });
+    const real = legs.filter(g => g.st.length > 1);
+    const n = real.reduce((a, g) => a + g.st.length - 1, 0);
+    return { legs: real, n, tr: real.length - 1 };
+  }
+  const sig = r => r.legs.map(g => g.l + ':' + g.st[0]).join('|');
+  const score = r => r.n + 3 * r.tr;
+  function joinRoutes(a, b) {
+    const legs = a.legs.map(g => ({ l: g.l, st: [...g.st] }));
+    b.legs.forEach((g, j) => {
+      const last = legs[legs.length - 1];
+      if (j === 0 && last.l === g.l) last.st.push(...g.st.slice(1)); else legs.push({ l: g.l, st: [...g.st] });
+    });
+    return { legs, n: a.n + b.n, tr: legs.length - 1 };
+  }
+  function startsAt(s, keepLine) { return ST[s].ls.map(l => ({ s, l, c: keepLine == null || l === keepLine ? 0 : 4 })); }
+  function plan(a, b, via) {
+    const found = [], seen = new Set();
+    const add = r => { if (r && r.legs.length && !seen.has(sig(r))) { seen.add(sig(r)); found.push(r); } };
+    if (via != null) {
+      [[2, 4], [8, 8]].forEach(([p1, p2]) => {
+        const r1 = dijkstra(startsAt(a), via, p1);
+        if (!r1) return;
+        const r2 = dijkstra(startsAt(via, r1.legs[r1.legs.length - 1].l), b, p2);
+        if (r2) add(joinRoutes(r1, r2));
+      });
+    } else {
+      const fast = dijkstra(startsAt(a), b, 2.5), few = dijkstra(startsAt(a), b, 9);
+      add(fast); add(few);
+      // 갈아타는 역을 막아 가며 다른 길 찾기: 막은 역 묶음을 넓혀 가는 너비 우선(최대 16번)
+      const queue = [[]], tried = new Set(['']);
+      let runs = 0;
+      while (queue.length && runs < 16 && found.length < 6) {
+        const ban = queue.shift();
+        const r = ban.length ? dijkstra(startsAt(a), b, 3, new Set(ban)) : fast;
+        runs++;
+        if (!r) continue;
+        add(r);
+        r.legs.slice(1).forEach(g => {
+          const nb = [...ban, g.st[0]].sort((x, y) => x - y), key = nb.join(',');
+          if (!tried.has(key)) { tried.add(key); queue.push(nb); }
+        });
+      }
+    }
+    found.sort((x, y) => score(x) - score(y));
+    const best = found.slice(0, 4);
+    // 너무 돌아가는 길은 빼기
+    return best.filter(r => r.n <= best[0].n * 1.8 + 6);
+  }
+
+  /* ================= 계획 화면 ================= */
+  let routes = [], route = null, via = null;
+  function setEnd(k, s, placeName) {
+    ends[k] = s;
+    inputs[k].value = ST[s].name;
+    if (k === 'from') { M.from = ST[s].id; saveM(); }
+    NB.sfx.up();
+    if (ends.from === ends.to) { ends[k === 'from' ? 'to' : 'from'] = null; inputs[k === 'from' ? 'to' : 'from'].value = ''; }
+    update(false, placeName);
+  }
+  function setVia(s) {
+    viaMode = false;
+    if (s === ends.from || s === ends.to) { bud.say('출발역이나 도착역 말고 다른 역을 골라요.'); return; }
+    via = s; update();
+  }
+  function update(swapped, placeName) {
+    closePop();
+    routes = []; route = null;
+    drawVia();
+    if (ends.from == null || ends.to == null) {
+      $('#routes').innerHTML = ''; $('#go').hidden = true; drawRoute();
+      const s = ends.from == null ? ends.to : ends.from;
+      if (ends.from == null && ends.to == null) bud.say('어디로 가 볼까요? 지도에서 역을 누르거나 이름을 써요.', false);
+      else if (ends.from == null) { bud.say(`${placeName ? placeName + '! ' : ''}${yeok(ends.to)}으로 가요. 이제 출발역을 골라요.`); fit([s], 60, false, minS * 10); }
+      else { bud.say(`${yeok(ends.from)}에서 출발해요. 어디로 갈까요?`); fit([s], 60, false, minS * 10); }
+      return;
+    }
+    routes = plan(ends.from, ends.to, via);
+    if (!routes.length) { bud.say('이어진 길을 못 찾았어요. 다른 역을 골라 볼까요?'); drawRoutes(); drawRoute(); return; }
+    drawRoutes();
+    pickRoute(0, true);
+    const n = routes.length;
+    bud.say(`${placeName ? placeName + '에 가요! ' : ''}${yeok(ends.from)}에서 ${yeok(ends.to)}까지 가는 길이 ${n > 1 ? n + '개' : '하나'} 있어요.${n > 1 ? ' 마음에 드는 길을 골라요.' : ''}`);
+  }
+  function drawVia() {
+    const v = $('#via');
+    if (ends.from == null || ends.to == null) { v.innerHTML = ''; return; }
+    v.innerHTML = via != null
+      ? `<span class="chipv">들르는 역: ${ST[via].name} ${chips(ST[via].ls)}<button type="button" data-v="x" aria-label="들르는 역 빼기">${I('close')}</button></span>`
+      : `<button class="btn quiet" type="button" data-v="pick" style="min-height:48px;padding:0 10px;font-size:16px">${I('target')}${viaMode ? '지도에서 역을 눌러요' : '들렀다 갈 역 고르기'}</button>`;
+  }
+  $('#via').addEventListener('click', e => {
+    const b = e.target.closest('[data-v]'); if (!b) return;
+    if (b.dataset.v === 'x') { via = null; update(); return; }
+    viaMode = !viaMode; drawVia();
+    if (viaMode) bud.say('지도에서 들렀다 갈 역을 눌러 보세요. 그 역에서 갈아탈 수도 있어요.');
+  });
+  function legsHTML(r) {
+    return r.legs.map((g, j) => (j ? `<span class="ar">→</span><small>${ST[g.st[0]].name}</small><span class="ar">→</span>` : '') + chip(g.l)).join('');
+  }
+  function drawRoutes() {
+    const minTr = Math.min(...routes.map(r => r.tr));
+    $('#routes').innerHTML = routes.map((r, j) => {
+      const tags = [];
+      if (j === 0) tags.push('🚀 제일 빨라요');
+      if (r.tr === minTr && routes.length > 1 && (j > 0 || routes.some(o => o.tr > minTr))) tags.push('🙂 덜 갈아타요');
+      if (!tags.length) tags.push(r.tr ? `🔁 ${r.legs.slice(1).map(g => ST[g.st[0]].name).join(' · ')}에서 갈아타기` : '🚃 한 번에 가요');
+      return `<button type="button" class="rc" data-r="${j}" aria-pressed="false">
+        <span class="t">${tags.join(' · ')}</span>
+        <span class="legs">${legsHTML(r)}</span>
+        <span class="meta">정거장 <b>${r.n}</b>개 · ${r.tr ? `갈아타기 <b>${r.tr}</b>번` : '갈아타지 않아요'}</span></button>`;
+    }).join('');
+  }
+  $('#routes').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) pickRoute(+b.dataset.r); });
+  function routeSay(r) {
+    const parts = [`${jo(lineSay(r.legs[0].l), '을', '를')} 타고`];
+    r.legs.slice(1).forEach(g => parts.push(`${yeok(g.st[0])}에서 ${jo(lineSay(g.l), '으로')} 갈아타고`));
+    return `${parts.join(', ')} ${yeok(ends.to)}에 내려요. 정거장은 모두 ${r.n}개예요.`;
+  }
+  function pickRoute(j, quiet) {
+    route = routes[j];
+    document.querySelectorAll('.rc').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.r === j)));
+    drawRoute();
+    fit(route.legs.flatMap(g => g.st), 50);
+    const go = $('#go'); go.hidden = false; go.innerHTML = I('train') + '출발!';
+    if (!quiet) { NB.sfx.tap(); bud.say(routeSay(route)); }
+  }
+  $('#go').addEventListener('click', () => startRide());
+
+  // 경로 그리기: 흰 테두리 + 노선색 굵은 선, 역 점, 갈아타는 역은 크게
+  function drawRoute(passed = 0) {
+    groute.innerHTML = '';
+    map.classList.toggle('focus', !!route);
+    buildPrio(); cull();
+    if (!route) return;
+    const legPath = g => g.st.map((s, j) => `${j ? 'L' : 'M'}${P(ST[s].x)} ${P(ST[s].y)}`).join('');
+    route.legs.forEach(g => el('path', { class: 'rt', stroke: '#fff', 'stroke-width': 15, d: legPath(g) }, groute));
+    route.legs.forEach(g => el('path', { class: 'rt', stroke: LN[g.l].c, 'stroke-width': 9, d: legPath(g) }, groute));
+    const all = route.legs.flatMap(g => g.st);
+    el('path', { class: 'd', stroke: '#242A39', 'stroke-width': 12, d: dotD(all) }, groute);
+    el('path', { class: 'd', stroke: '#fff', 'stroke-width': 8, d: dotD(all) }, groute);
+    const trs = route.legs.slice(1).map(g => g.st[0]);
+    if (trs.length) { el('path', { class: 'd', stroke: '#242A39', 'stroke-width': 20, d: dotD(trs) }, groute); el('path', { class: 'd', stroke: '#fff', 'stroke-width': 14, d: dotD(trs) }, groute); }
+    const a = all[0], b = all[all.length - 1];
+    el('path', { class: 'd', stroke: '#426AC2', 'stroke-width': 22, d: dotD([a]) }, groute);
+    el('path', { class: 'd', stroke: '#EC8A67', 'stroke-width': 22, d: dotD([b]) }, groute);
+    passPath = el('path', { class: 'd', stroke: '#F9C965', 'stroke-width': 9, d: '' }, groute);
+  }
+  let passPath = null;
+
+  /* ================= 꼬마 열차 운행 ================= */
+  const trainEl = $('#train');
+  const carSVG = head => `<svg class="flip" viewBox="0 0 68 50" aria-hidden="true"><g class="bob">
+      <rect x="3" y="10" width="${head ? 60 : 62}" height="30" rx="${head ? 12 : 9}" fill="var(--lc)"/>
+      ${head ? '<path d="M50 10h3a12 12 0 0 1 12 12v8H50z" fill="var(--lc)"/>' : ''}
+      <rect x="3" y="31" width="${head ? 62 : 62}" height="5" fill="#fff" opacity=".6"/>
+      <rect x="9" y="15" width="13" height="11" rx="3" fill="#E4EEFB"/><rect x="26" y="15" width="13" height="11" rx="3" fill="#E4EEFB"/>
+      ${head ? '<rect x="45" y="14" width="16" height="13" rx="4" fill="#E4EEFB"/><circle cx="63" cy="33" r="2.6" fill="#F9C965"/>' : '<rect x="43" y="15" width="13" height="11" rx="3" fill="#E4EEFB"/>'}
+      ${head ? '' : ''}</g>
+      <g fill="#242A39"><g class="wh"><circle cx="17" cy="42" r="6"/><path d="M14 42h6" stroke="#fff" stroke-width="1.6"/></g><g class="wh"><circle cx="${head ? 49 : 51}" cy="42" r="6"/><path d="M${head ? 46 : 48} 42h6" stroke="#fff" stroke-width="1.6"/></g></g>
+    </svg>`;
+  trainEl.innerHTML = `<div class="car tail">${carSVG(false)}</div><div class="car head">${carSVG(true)}
+      <div class="drv"></div></div><div class="cnt">0</div>`;
+  trainEl.querySelector('.drv').innerHTML = NB.cubie({ size: 22, delay: 0, shadow: false, acc: 'cap' });
+  const headEl = trainEl.querySelector('.head'), tailEl = trainEl.querySelector('.tail'), cntEl = trainEl.querySelector('.cnt');
+
+  let ride = null, raf = 0;
+  const SPEED = { slow: 3400, mid: 2200, fast: 1100 };
+  let speed = localStorage.getItem('nblocks.subwaySpeed') || 'mid';
+  let stopAll = false;
+  function segsOf(r) { const out = []; r.legs.forEach((g, li) => { for (let j = 1; j < g.st.length; j++) out.push({ a: g.st[j - 1], b: g.st[j], l: g.l, li }); }); return out; }
+
+  function startRide() {
+    if (!route) return;
+    closePop(); viaMode = false; drawVia();
+    ride = { segs: segsOf(route), k: 0, t: 0, state: 'dwell', until: performance.now() + 1600, count: 0, trail: [], passed: [route.legs[0].st[0]], last: performance.now(), dir: 1, startSay: true };
+    document.body.classList.add('riding');
+    trainEl.hidden = false; trainEl.classList.add('stop');
+    trainEl.style.setProperty('--lc', LN[ride.segs[0].l].c);
+    cntEl.textContent = '0';
+    follow = true; $('#zfol').hidden = true;
+    renderRide();
+    passPath.setAttribute('d', dotD(ride.passed));
+    // 열차 쪽으로 다가가기
+    const segLen = ride.segs.reduce((a, g) => a + Math.hypot(ST[g.b].x - ST[g.a].x, ST[g.b].y - ST[g.a].y), 0) / ride.segs.length;
+    ride.zoom = Math.min(maxS, Math.max(minS * 3, 120 / Math.max(0.05, segLen)));
+    NB.sfx.chime();
+    const s0 = ride.segs[0];
+    NB.speak([{ text: `${lineSay(s0.l)}, ${yeok(s0.a)}에서 출발합니다.` }, { text: `다음 역은 ${yeok(s0.b)}입니다.` }]);
+    map.scrollIntoView({ behavior: NB_reduced() ? 'auto' : 'smooth', block: 'center' });
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  }
+  function endRide() {
+    ride = null; cancelAnimationFrame(raf); raf = 0;
+    trainEl.hidden = true; $('#ride').hidden = true; $('#zfol').hidden = true;
+    document.body.classList.remove('riding');
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    drawRoute();
+  }
+  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  function headPos() {
+    const g = ride.segs[Math.min(ride.k, ride.segs.length - 1)], A = ST[g.a], B = ST[g.b], e = ease(ride.t);
+    return [A.x + (B.x - A.x) * e, A.y + (B.y - A.y) * e, B.x - A.x];
+  }
+  function tick(now) {
+    if (!ride) return;
+    const dt = Math.min(60, now - ride.last); ride.last = now;
+    if (anim) anim(now);
+    if (ride.state === 'move' && !ride.paused) {
+      ride.t += dt / SPEED[speed];
+      if (ride.t >= 1) { ride.t = 1; arrive(); }
+    } else if (ride.state === 'dwell' && !ride.paused && now >= ride.until) depart();
+    const [hx, hy, dx] = headPos();
+    if (Math.abs(dx) > 1e-6) ride.dir = dx > 0 ? 1 : -1;
+    const tr = ride.trail, lp = tr[tr.length - 1];
+    if (!lp || Math.hypot(hx - lp[0], hy - lp[1]) > 0.002) { tr.push([hx, hy]); if (tr.length > 600) tr.splice(0, 200); }
+    ride.hx = hx; ride.hy = hy;
+    if (follow) {
+      const W = map.clientWidth, H = map.clientHeight - ($('#ride').offsetHeight || 0);
+      if (ride.zoom && Math.abs(V.s - ride.zoom) / ride.zoom > 0.01) V.s += (ride.zoom - V.s) * 0.06; else ride.zoom = 0;
+      const tx = W / 2 - hx * V.s, ty = H / 2 - hy * V.s + 10;
+      V.x += (tx - V.x) * 0.1; V.y += (ty - V.y) * 0.1;
+      apply();
+    } else placeOverlays();
+    raf = requestAnimationFrame(tick);
+  }
+  function depart() {
+    ride.state = 'move'; ride.t = 0;
+    trainEl.classList.remove('stop');
+    renderRide();
+  }
+  function arrive() {
+    const g = ride.segs[ride.k], s = g.b;
+    ride.count++; ride.passed.push(s);
+    passPath.setAttribute('d', dotD(ride.passed));
+    cntEl.textContent = ride.count; cntEl.classList.remove('bump'); void cntEl.offsetWidth; cntEl.classList.add('bump');
+    trainEl.classList.add('stop');
+    NB.sfx.chime();
+    if (!M.st.includes(ST[s].id)) M.st.push(ST[s].id);
+    if (ride.k === ride.segs.length - 1) { finish(); return; }
+    const next = ride.segs[ride.k + 1];
+    if (next.l !== g.l) { choose(s, next.l, g.l, true); return; }
+    if (stopAll && isTr(s)) { choose(s, g.l, g.l, false); return; }
+    ride.k++; ride.t = 0;
+    ride.state = 'dwell'; ride.until = performance.now() + (speed === 'fast' ? 250 : 600);
+    const nx = ride.segs[ride.k].b;
+    NB.say(speed === 'fast' ? ST[nx].name : `다음 역은 ${yeok(nx)}입니다.`);
+    renderRide();
+  }
+  function choose(s, rec, cur, must) {
+    ride.state = 'choose'; ride.choice = { s, rec, cur, must };
+    renderRide();
+    const t = must ? `${yeok(s)}이에요. ${jo(lineSay(rec), '으로')} 갈아타요. 다른 노선을 골라도 돼요.` : `${yeok(s)}이에요. 여기서 갈아탈 수도 있어요. 어떻게 할까요?`;
+    NB.say(t);
+  }
+  function pick(l) {
+    const { s, rec, cur } = ride.choice;
+    ride.choice = null;
+    const changed = l !== cur;
+    if (l === rec) {
+      ride.k++;
+    } else {
+      // 고른 노선으로 최소 한 정거장은 가도록, 이웃 역에서 시작해 다시 길 찾기
+      const back = ride.segs[ride.k].a;
+      let st = adj[s].filter(e => e.l === l).map(e => ({ s: e.t }));
+      if (l === cur && st.some(o => o.s !== back)) st = st.filter(o => o.s !== back);   // 그대로 가기 = 오던 방향 그대로
+      let best = null, bestFirst = -1;
+      st.forEach(o => { const r = dijkstra([{ s: o.s, l, c: 0 }], ends.to, 4); if (r && (!best || r.n + 3 * r.tr < best.n + 3 * best.tr)) { best = r; bestFirst = o.s; } });
+      if (bestFirst < 0) { ride.choice = { s, rec, cur, must: true }; NB.sfx.soft(); NB.say('그 열차로는 갈 수 없어요. 다른 걸 골라요.'); renderRide(); return; }
+      const head = { legs: [{ l, st: [s, bestFirst] }], n: 1, tr: 0 };
+      const rest = best && best.legs.length ? joinRoutes(head, best) : head;
+      const done = ride.segs.slice(0, ride.k + 1);
+      ride.segs = done.concat(segsOf(rest));
+      ride.k++;
+      // 지도에 새 길 그리기(지나온 길 + 새 길)
+      const legs = [];
+      ride.segs.forEach(g => { const last = legs[legs.length - 1]; if (last && last.l === g.l && last.st[last.st.length - 1] === g.a) last.st.push(g.b); else legs.push({ l: g.l, st: [g.a, g.b] }); });
+      route = { legs, n: ride.segs.length, tr: legs.length - 1 };
+      drawRoute(); passPath.setAttribute('d', dotD(ride.passed));
+    }
+    ride.t = 0;
+    const nx = ride.segs[ride.k];
+    trainEl.style.setProperty('--lc', LN[nx.l].c);
+    if (changed) { NB.hop(headEl); NB.sfx.boing(); }
+    else NB.sfx.up();
+    ride.state = 'dwell'; ride.until = performance.now() + 900;
+    const left = ride.segs.length - ride.k;
+    NB.speak([{ text: changed ? `${jo(lineSay(nx.l), '으로')} 갈아탔어요!` : '그대로 가요!' },
+      ...(l !== rec ? [{ text: `새 길을 찾았어요. 정거장이 ${left}개 남았어요.` }] : []),
+      { text: `다음 역은 ${yeok(nx.b)}입니다.` }]);
+    renderRide();
+  }
+  function finish() {
+    ride.state = 'done';
+    const s = ride.segs[ride.segs.length - 1].b, n = ride.count;
+    const used = [...new Set(ride.segs.map(g => g.l))];
+    const fresh = used.filter(l => !M.lines[LN[l].id]);
+    used.forEach(l => { M.lines[LN[l].id] = (M.lines[LN[l].id] || 0) + 1; });
+    M.trips++; saveM();
+    NB.stat('subway.trip');
+    renderRide(); drawMine();
+    NB.sfx.win(); NB.confetti(120);
+    NB.speak([{ text: `이번 역은 ${yeok(s)}입니다. 도착했어요!` }, { text: `정거장 ${n}개를 지나왔어요. ${NB.praise()}` }]);
+    setTimeout(() => {
+      NB.addStars(2 + fresh.length, fresh.length ? '새 노선 도장' : '도착했어요');
+      NB.giftSticker(0.3);
+    }, 900);
+  }
+
+  // 운행 정보: 버튼은 한 번만 만들고 글자·점만 바꿈(누르는 도중 버튼이 바뀌지 않게)
+  const SPN = { slow: '느리게', mid: '보통', fast: '빠르게' };
+  function renderRide() {
+    const R = $('#ride');
+    if (!ride) { R.hidden = true; R.dataset.k = ''; R.dataset.b = ''; return; }
+    R.hidden = false;
+    const key = ride.state === 'done' ? 'done' : 'run';
+    if (R.dataset.k !== key) {
+      R.dataset.k = key; R.dataset.b = '';
+      R.innerHTML = (key === 'run' ? `<div class="top"><div class="now"></div><div class="ctl">
+        <div class="seg" role="group" aria-label="빠르기">${[['slow', '🐢'], ['mid', '🚃'], ['fast', '🐇']].map(([k, e]) => `<button type="button" data-sp="${k}" aria-label="${SPN[k]}">${e}</button>`).join('')}</div>
+        <button class="btn" type="button" data-a="stopall" title="갈아타는 역마다 멈춰서 고르기" aria-label="갈아타는 역마다 멈추기">🔁</button>
+        <button class="btn" type="button" data-a="pause"></button>
+        <button class="btn" type="button" data-a="end" aria-label="그만 타기">${I('close')}</button></div></div>` : '') + `<div class="track" aria-hidden="true"></div><div class="body"></div>`;
+    }
+    const g = ride.segs[Math.min(ride.k, ride.segs.length - 1)], total = ride.segs.length;
+    if (key === 'run') {
+      R.querySelector('.now').innerHTML = `${chip(g.l)}<span>${ride.state === 'choose' ? ST[ride.choice.s].name : `다음 역 ${ST[g.b].name}`}</span><small>${ride.count} / ${total} 정거장</small>`;
+      R.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sp === speed)));
+      R.querySelector('[data-a="stopall"]').setAttribute('aria-pressed', String(stopAll));
+      const pb = R.querySelector('[data-a="pause"]');
+      pb.innerHTML = ride.paused ? I('play') : '⏸'; pb.setAttribute('aria-label', ride.paused ? '계속 가기' : '잠깐 멈춤');
+    }
+    R.querySelector('.track').innerHTML = total <= 40 ? ride.segs.map((x, j) => `<i class="${j < ride.count ? 'on' : ''}${j === ride.count && ride.state !== 'done' ? ' cur' : ''}${j < total - 1 && ride.segs[j + 1].l !== x.l ? ' tr' : ''}"></i>`).join('') : '';
+    let body = '', bkey = '';
+    if (ride.state === 'choose') {
+      const { s, rec, cur, must } = ride.choice;
+      bkey = `c${s}:${rec}:${cur}`;
+      body = `<div class="choose"><div class="q">${ST[s].name}역! ${must ? '어떤 열차로 갈아탈까요?' : '갈아탈까요, 그대로 갈까요?'}</div><div class="opts">` +
+        ST[s].ls.map(l => `<button type="button" class="opt${l === rec ? ' rec pulse' : ''}" data-l="${l}">${l === rec ? '<span class="badge">추천</span>' : ''}${chip(l)}${l === cur ? '그대로 가기' : LN[l].ko}</button>`).join('') + `</div></div>`;
+    } else if (ride.state === 'done') {
+      bkey = 'done';
+      body = `<div class="done"><span class="big">🎉 ${ST[g.b].name}역 도착!</span><span class="muted">정거장 ${ride.count}개를 지나왔어요</span><span class="grow"></span>
+        <button class="btn" type="button" data-a="again">${I('again')}다시 타기</button><button class="btn" type="button" data-a="back">⇄ 되돌아가기</button><button class="btn primary" type="button" data-a="new">다른 곳 가기</button></div>`;
+    }
+    if (R.dataset.b !== bkey) { R.dataset.b = bkey; R.querySelector('.body').innerHTML = body; }
+  }
+
+  $('#ride').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !ride) return;
+    if (b.dataset.l != null && ride.state === 'choose') { pick(+b.dataset.l); return; }
+    if (b.dataset.sp) { speed = b.dataset.sp; localStorage.setItem('nblocks.subwaySpeed', speed); NB.sfx.tap(); NB.say(SPN[speed]); renderRide(); return; }
+    const a = b.dataset.a;
+    if (a === 'pause') { ride.paused = !ride.paused; trainEl.classList.toggle('stop', ride.paused || ride.state !== 'move'); if (!ride.paused && ride.state === 'dwell') ride.until = performance.now() + 300; renderRide(); }
+    if (a === 'stopall') { stopAll = !stopAll; NB.say(stopAll ? '갈아타는 역마다 멈출게요.' : '갈아탈 때만 멈출게요.'); renderRide(); }
+    if (a === 'end') { endRide(); bud.say('열차에서 내렸어요. 다시 타려면 출발을 눌러요.'); }
+    if (a === 'again') { endRide(); startRide(); }
+    if (a === 'back') { endRide(); [ends.from, ends.to] = [ends.to, ends.from]; for (const k of ['from', 'to']) inputs[k].value = ST[ends[k]].name; via = null; update(); startRide(); }
+    if (a === 'new') { endRide(); ends.from = ends.to; ends.to = null; via = null; inputs.from.value = ST[ends.from].name; inputs.to.value = ''; update(); $('#plan').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ride && !ride.paused && ride.state !== 'done') { ride.paused = true; renderRide(); } });
+
+  // 화면 좌표에 열차 · 말풍선 붙이기
+  function along(dist) {   // 머리에서 dist(화면 px)만큼 뒤 지점
+    const tr = ride.trail; let d = dist / V.s;
+    for (let i = tr.length - 1; i > 0; i--) {
+      const a = tr[i], b = tr[i - 1], L = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (L >= d) return [a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L, a[0] - b[0]];
+      d -= L;
+    }
+    const f = tr[0] || [ride.hx, ride.hy]; return [f[0], f[1], 0];
+  }
+  function placeOverlays() {
+    if (ride && ride.hx != null) {
+      const hx = ride.hx * V.s + V.x, hy = ride.hy * V.s + V.y;
+      headEl.style.transform = `translate(${hx - 34}px,${hy - 40}px)`;
+      headEl.classList.toggle('l', ride.dir < 0);
+      cntEl.style.transform = `translate(${hx}px,${hy - 84}px) translateX(-50%)`;
+      const [tx, ty, tdx] = along(58);
+      tailEl.style.transform = `translate(${tx * V.s + V.x - 28}px,${ty * V.s + V.y - 32}px)`;
+      if (Math.abs(tdx) > 1e-6) tailEl.classList.toggle('l', tdx < 0);
+    }
+    if (popAt >= 0) {
+      const s = ST[popAt];
+      spop.style.left = Math.max(120, Math.min(map.clientWidth - 120, s.x * V.s + V.x)) + 'px';
+      spop.style.top = Math.max(150, s.y * V.s + V.y) + 'px';
+    }
+  }
+
+  /* ================= 노선 목록 · 내 도장 ================= */
+  let only = -1;
+  function drawLegend() {
+    $('#legend').innerHTML = LN.map(L => `<button type="button" data-l="${L.i}" aria-pressed="${only === L.i}" class="${M.lines[L.id] ? 'got' : ''}">${chip(L.i)}${L.ko}</button>`).join('');
+  }
+  function drawMine() {
+    const nL = Object.keys(M.lines).length;
+    $('#mine').innerHTML = `내 지하철 도장 · 타 본 노선 <b>${nL}</b> / ${LN.length} · 가 본 역 <b>${M.st.length}</b> / ${ST.length} · 여행 <b>${M.trips}</b>번`;
+    drawLegend();
+  }
+  $('#legend').addEventListener('click', e => {
+    const b = e.target.closest('[data-l]'); if (!b) return;
+    const l = +b.dataset.l;
+    only = only === l ? -1 : l;
+    map.classList.toggle('only', only >= 0);
+    linePaths.forEach((p, i) => p.classList.toggle('on', i === only));
+    drawLegend();
+    if (only >= 0) {
+      NB.sfx.tap();
+      const list = ST.filter(s => s.ls.includes(l)).map(s => s.i);
+      fit(list, 40);
+      NB.say(`${jo(LN[l].ko, '이에요', '예요')}. 역이 ${list.length}개 있어요.`);
+    }
+  });
+
+  /* ================= 시작 ================= */
+  window.addEventListener('resize', () => { setLimits(); apply(); });
+  setLimits();
+  buildPrio();
+  fit(CORE, 20, true);
+  drawMine();
+  const last = M.from && ST.find(s => s.id === M.from);
+  if (last) { ends.from = last.i; inputs.from.value = last.name; }
+  update();
+  NB.ready(() => bud.say(last ? `${yeok(last.i)}에서 출발해요. 어디로 갈까요?` : '어디로 가 볼까요? 지도에서 역을 누르거나 이름을 써요.'));
+
+  // 시험용
+  window.__nbSubway = { ST, LN, plan, dijkstra, get ride() { return ride; }, get route() { return route; }, get routes() { return routes; }, setEnd, startRide, pick, V, search };
+})();
+</script>
+</body>
+</html>

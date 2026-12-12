@@ -27,7 +27,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "fonts"
-SOURCES = ["*.html", "assets/*.js", "config.js"]
+SOURCES = ["*.html", "assets/*.js", "assets/*.json", "config.js"]
 
 
 def site_chars() -> str:
