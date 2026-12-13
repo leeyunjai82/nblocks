@@ -160,6 +160,46 @@
     .map{height:64vh; min-height:400px}
     .places{grid-template-columns:repeat(6,1fr)}
   }
+  .mplaces{display:none}
+  @media (max-width:760px){
+    .ridetabs{margin-bottom:8px} .ridetabs a{min-height:42px; font-size:16px; padding:0 14px}
+    .wrap{display:block; position:relative}
+    .plan{position:absolute; top:8px; left:8px; right:8px; z-index:10; padding:8px; gap:8px; border-radius:var(--r-md); box-shadow:var(--sh-2)}
+    .plan #buddy{display:none}
+    body.riding .plan{display:none}
+    .trip, .flds, .fld{position:static}
+    .trip{grid-template-columns:minmax(0,1fr) auto; gap:6px}
+    .flds{flex-direction:row; gap:6px}
+    .fld{flex:1; min-width:0; min-height:46px; padding:0 4px 0 6px; gap:5px; border-radius:14px}
+    .fld .tag{font-size:12px; padding:3px 6px}
+    .fld input{font-size:17px; padding:10px 0}
+    .fld .x{display:none}
+    .swap{width:40px; height:40px; font-size:18px}
+    .sug{left:0; right:0; top:calc(100% + 4px)}
+    .mplaces{display:flex; gap:6px}
+    .mplaces button{flex:1; border:0; cursor:pointer; min-height:40px; border-radius:12px; background:var(--sunk); font:600 15px var(--f-body); color:var(--ink-2)}
+    .mplaces button[aria-pressed="true"]{background:var(--ink); color:#fff}
+    .places{display:none}
+    .plan.showp .places{display:flex; overflow-x:auto; gap:6px; scrollbar-width:none}
+    .plan.showp .places button{flex:none; width:74px; min-height:66px}
+    .via .btn{min-height:40px !important}
+    .routes{flex-direction:row; overflow-x:auto; gap:8px; scroll-snap-type:x mandatory; scrollbar-width:none; padding:4px; margin:-4px; scroll-padding:4px}
+    .rc{flex:none; width:240px; padding:8px 10px; gap:4px; scroll-snap-align:start}
+    .rc .legs{font-size:14px}
+    .plan{display:grid; grid-template-columns:1fr 1fr; grid-auto-flow:row dense}
+    .plan > .trip, .plan > .places, .plan > .routes, .plan > .go{grid-column:1 / -1}
+    .plan > .mplaces{grid-column:1}
+    .plan > .via{grid-column:2}
+    .plan:has(.via:empty) > .mplaces{grid-column:1 / -1}
+    .plan .go.btn{min-height:52px; font-size:19px; border-radius:14px}
+    .via{gap:4px; min-width:0}
+    .via .btn{font-size:15px !important; min-height:40px !important; width:100%; justify-content:center; background:var(--sunk); border-radius:12px; padding:0 6px !important}
+    .via .btn .ico{width:20px; height:20px}
+    .via .chipv{font-size:13px; padding:3px 4px 3px 8px; width:100%; min-width:0; overflow:hidden; white-space:nowrap}
+    .map{height:calc(100svh - var(--topH, 120px) - 70px); min-height:380px; border-radius:var(--r-md)}
+    .mapbtns{top:calc(var(--planH, 0px) + 12px); transition:top var(--t-ui)}
+    .spop{z-index:12}
+  }
   @media (max-width:560px){
     .places{grid-template-columns:repeat(4,1fr)}
     .ride{left:8px; right:8px; bottom:8px; padding:12px}
@@ -184,6 +224,7 @@
         </div>
         <button class="swap" id="swap" type="button" aria-label="출발역과 도착역 바꾸기">⇅</button>
       </div>
+      <div class="mplaces"><button type="button" id="tPlaces" aria-pressed="false">🎯 가고 싶은 곳</button></div>
       <div class="places" id="places"></div>
       <div class="via" id="via"></div>
       <div class="routes" id="routes"></div>
@@ -312,14 +353,18 @@
   function fit(list, pad = 60, now = false, maxZoom = minS * 25) {
     const [x0, y0, x1, y1] = bbox(list), W = map.clientWidth, H = map.clientHeight;
     const ride = !$('#ride').hidden ? $('#ride').offsetHeight + 12 : 0;
-    const s = Math.min(maxZoom, Math.max(minS, Math.min((W - pad * 2) / Math.max(1, x1 - x0), (H - ride - pad * 2) / Math.max(1, y1 - y0))));
-    const to = { s, x: W / 2 - (x0 + x1) / 2 * s, y: (H - ride) / 2 - (y0 + y1) / 2 * s };
+    const top = topInset();
+    const s = Math.min(maxZoom, Math.max(minS, Math.min((W - pad * 2) / Math.max(1, x1 - x0), (H - ride - top - pad * 2) / Math.max(1, y1 - y0))));
+    const to = { s, x: W / 2 - (x0 + x1) / 2 * s, y: top + (H - ride - top) / 2 - (y0 + y1) / 2 * s };
     if (now || NB_reduced()) { Object.assign(V, to); apply(); return; }
     const from = { ...V }, t0 = performance.now();
     anim = t => { const k = Math.min(1, (t - t0) / 450), e = 1 - Math.pow(1 - k, 3);
       V.s = from.s * Math.pow(to.s / from.s, e); V.x = from.x + (to.x - from.x) * e; V.y = from.y + (to.y - from.y) * e; apply(); if (k >= 1) anim = null; };
     if (!ride) { const loop = t => { if (anim && !ride) { anim(t); requestAnimationFrame(loop); } }; requestAnimationFrame(loop); }
   }
+  // 모바일: 지도 위에 겹친 출발·도착 칸 높이만큼 비워 두기
+  const mobile = matchMedia('(max-width:760px)');
+  function topInset() { const pl = $('#plan'); return mobile.matches && !ride && getComputedStyle(pl).position === 'absolute' ? pl.offsetHeight + 8 : 0; }
   function NB_reduced() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function zoomAt(f, cx, cy) {
     const s = Math.min(maxS, Math.max(minS, V.s * f)); f = s / V.s;
@@ -964,6 +1009,17 @@
       NB.say(`${jo(LN[l].ko, '이에요', '예요')}. 역이 ${list.length}개 있어요.`);
     }
   });
+
+  /* ================= 모바일 겹침 칸 ================= */
+  const planEl = $('#plan');
+  const setPlanH = () => map.style.setProperty('--planH', topInset() + 'px');
+  if ('ResizeObserver' in window) new ResizeObserver(setPlanH).observe(planEl);
+  $('#tPlaces').addEventListener('click', () => {
+    const on = !planEl.classList.contains('showp');
+    planEl.classList.toggle('showp', on); $('#tPlaces').setAttribute('aria-pressed', String(on)); NB.sfx.tap();
+    if (on) NB.say('어디에 가고 싶어요?');
+  });
+  $('#places').addEventListener('click', () => { planEl.classList.remove('showp'); $('#tPlaces').setAttribute('aria-pressed', 'false'); });
 
   /* ================= 시작 ================= */
   window.addEventListener('resize', () => { setLimits(); apply(); });

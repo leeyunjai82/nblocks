@@ -132,35 +132,53 @@
   .opts button[aria-pressed="true"]{background:var(--ink); color:#fff}
 
   @media (max-width:900px){
-    .ewrap{grid-template-columns:minmax(0,1fr)}
-    .ridetabs{margin-bottom:8px} .ridetabs a{min-height:44px; font-size:16px}
-    .bscroll, .iv{height:calc(100svh - 560px); min-height:230px}
-    .ivroom{padding:64px 3% 0; grid-template-columns:22% 1fr; gap:4%}
-    .vseg{top:8px; right:8px; padding:3px}
-    .bscroll, .iv{height:calc(100svh - 520px)}
-    .ivpanel{display:none}
-    .ivlcd .num{font-size:30px; min-width:44px} .ivlcd{padding:3px 12px}
-    .ivway{box-shadow:0 0 0 6px #A9AFB8}
-    .hall .sign{font-size:15px} .hall .big{font-size:30px}
-    .vseg button{min-height:38px; padding:0 10px; font-size:14px}
-    .ivpeople .cubie{width:40px; height:auto}
-    .ctrl .lcd{position:fixed; visibility:hidden}
-    .lcdm{display:flex !important}
-    .building{--fh:66px}
-    .fl{grid-template-columns:40px 1fr 108px 1fr}
-    .fl .no{font-size:15px; min-width:32px}
-    .door{width:36px}
-    .door small{font-size:9px}
-    .ctrl{padding:14px; gap:10px}
-    .ctrl .buddy{display:none}
-    .keys{grid-template-columns:repeat(6,1fr); gap:7px; padding:10px}
-    .key{min-height:0; font-size:21px}
-    .key.b{font-size:17px}
-    .lcdm{position:absolute; left:10px; top:10px; z-index:4; padding:4px 10px; gap:6px}
+    /* 모바일: 왼쪽 아파트 + 오른쪽 버튼판, 한 화면에 */
+    .ridetabs{margin-bottom:8px} .ridetabs a{min-height:42px; font-size:16px; padding:0 14px}
+    .ewrap{grid-template-columns:minmax(0,1fr) 172px; gap:8px; grid-template-areas:"mode mode" "stage keys" "stage drs" "stage rest" "riders riders" "opts opts"; grid-template-rows:auto auto auto 1fr auto auto}
+    .ctrl{display:contents}
+    .ctrl .buddy, .ctrl #buddy{display:none}
+    .ctrl .lcd{display:none}
+    #mode{grid-area:mode}
+    .bwrap{grid-area:stage; border-radius:var(--r-md)}
+    .keys{grid-area:keys; grid-template-columns:repeat(3,1fr); gap:6px; padding:8px; border-radius:var(--r-md)}
+    .key{font-size:19px; min-height:0}
+    .key.b{font-size:16px}
+    .drs{grid-area:drs; gap:6px}
+    .drs button{min-height:52px; font-size:15px; flex-direction:column; gap:0}
+    .drs svg{width:30px; height:18px}
+    .riders{grid-area:riders}
+    .opts{grid-area:opts}
+    .bscroll, .iv{height:calc(100svh - var(--topH, 120px) - 140px); min-height:400px}
+    .lcdm{display:flex !important; position:absolute; left:8px; top:auto; bottom:8px; z-index:4; padding:4px 10px; gap:6px}
     .lcdm .num{font-size:30px; min-width:44px} .lcdm .arr{font-size:18px; width:18px}
+    .vseg{top:6px; right:50%; transform:translateX(50%); padding:3px}
+    .vseg button{min-height:38px; padding:0 12px; font-size:14px}
+    .vseg .hm{display:none}
+    .building{--fh:62px; width:100%}
+    .sky{height:86px} .sun{width:38px; height:38px; top:18px}
+    .floors{margin:0 3%}
+    .fl{grid-template-columns:26px minmax(0,1fr) 64px minmax(0,.7fr)}
+    .fl .side{overflow:hidden}
+    .fl:not(.base):not(.lobby) .side .deco, .fl .side.r .deco{display:none}
+    .fl .no{font-size:12px; min-width:22px; padding:1px 2px}
+    .fl .side{gap:2px}
+    .door{width:26px} .door small{display:none}
+    .deco{font-size:16px}
+    .call{display:none}
+    .wait .cubie{width:22px; height:auto}
+    .car .in .cubie{width:24px; height:auto}
+    .bub{font-size:12px; padding:2px 6px}
+    .ivroom{padding:58px 4% 0; grid-template-columns:24% 1fr; gap:5%}
+    .ivpanel{display:none}
+    .ivlcd .num{font-size:26px; min-width:36px} .ivlcd{padding:3px 10px; gap:6px} .ivlcd .arr{font-size:16px}
+    .ivway{box-shadow:0 0 0 5px #A9AFB8}
+    .ivwin{box-shadow:0 0 0 5px #A9AFB8}
+    .band b{font-size:20px}
+    .hall .sign{font-size:13px; padding:1px 7px} .hall .big{font-size:22px}
+    .hall .hd small{font-size:10px; margin-top:5px}
+    .ivpeople{bottom:7%} .ivpeople .cubie{width:40px; height:auto}
     .ctrl .seg button{min-height:44px; font-size:15px}
     .opts button{min-height:40px}
-    .drs button{min-height:54px}
   }
 </style>
 </head>
@@ -170,7 +188,7 @@
   <div class="ewrap">
     <section class="panel bwrap">
       <div class="lcd lcdm" aria-hidden="true"><span class="arr">▲</span><span class="num">1</span><span class="arr">▼</span></div>
-      <div class="seg vseg" role="group" aria-label="보는 곳" id="view"><button type="button" data-v="out" aria-pressed="true">밖에서 보기</button><button type="button" data-v="in" aria-pressed="false">안에서 보기</button></div>
+      <div class="seg vseg" role="group" aria-label="보는 곳" id="view"><button type="button" data-v="out" aria-pressed="true">밖에서<span class="hm"> 보기</span></button><button type="button" data-v="in" aria-pressed="false">안에서<span class="hm"> 보기</span></button></div>
       <div class="bscroll" id="bscroll"><div class="building" id="building"></div></div>
       <div class="iv" id="iv" hidden>
         <div class="ivroom">

@@ -494,6 +494,9 @@ window.NB = (() => {
         <a class="chip parent" href="parents.html"${active === 'parents' ? ' aria-current="page"' : ''}>${icon('lock')}보호자</a>
       </div></div>`;
     document.body.prepend(h);
+    // 화면 높이에 맞추는 페이지(지하철·엘리베이터)가 쓰는 상단 높이
+    const setTop = () => document.documentElement.style.setProperty('--topH', h.offsetHeight + 'px');
+    setTop(); if ('ResizeObserver' in window) new ResizeObserver(setTop).observe(h);
     h.querySelector('.chip.mute').addEventListener('click', () => {
       muted = !muted; localStorage.setItem('nblocks.mute', muted ? '1' : '0');
       if (muted && 'speechSynthesis' in window) speechSynthesis.cancel();

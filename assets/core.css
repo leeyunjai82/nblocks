@@ -86,10 +86,15 @@ h1,h2,h3,.head{font-family:var(--f-head); font-weight:600; letter-spacing:-.01em
 .chip.parent{background:transparent; box-shadow:none; color:var(--ink-2); font:600 15px var(--f-body)}
 .chip.parent.on{color:var(--ok-t)}
 @media (max-width:760px){
-  .nb-top .in{flex-wrap:wrap; padding:8px 12px; gap:8px}
+  .nb-top .in{flex-wrap:wrap; padding:6px 10px; gap:4px 8px}
+  .nb-brand{font-size:20px} .nb-brand svg{width:30px; height:30px}
+  .chip{height:38px; padding:0 11px; font-size:16px}
+  .chip.parent{font-size:14px; padding:0 6px}
   .nb-nav{order:3; flex-basis:100%; justify-content:space-between}
-  .nb-nav a{min-width:0; flex:1; padding:6px 4px}
+  .nb-nav a{min-width:0; flex:1; min-height:50px; padding:4px 2px; font-size:12px}
+  .nb-nav a .ico{width:24px; height:24px}
   .nb-side{margin-left:auto}
+  main{padding:10px 12px 48px}
 }
 
 /* ---------- 레이아웃 ---------- */
