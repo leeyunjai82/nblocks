@@ -115,7 +115,8 @@
     .dview canvas.mini{width:min(22%,124px); border-radius:14px}
     .dview canvas.side{width:min(46%,260px)}
     .vseg button{height:40px; min-width:46px; padding:2px 6px; font-size:11px}
-    .mirror{top:58px; width:min(34%,200px)} .dview canvas.mini{top:58px}
+    .mirror{top:58px; width:min(34%,200px)} .dview canvas.mini{top:8px}
+    .vseg{max-width:calc(100% - min(22%,124px) - 30px)}
   }`;
 
   /* ================= 도구 ================= */
