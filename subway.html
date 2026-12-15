@@ -68,6 +68,7 @@
   .via .chipv button{border:0; background:transparent; cursor:pointer; color:var(--ink-2); display:flex}
   .go{width:100%}
   .go .ico{width:30px; height:30px}
+  .go.drive{margin-top:-4px}
 
   /* 지도 */
   .mapwrap{position:relative}
@@ -187,11 +188,12 @@
     .rc{flex:none; width:240px; padding:8px 10px; gap:4px; scroll-snap-align:start}
     .rc .legs{font-size:14px}
     .plan{display:grid; grid-template-columns:1fr 1fr; grid-auto-flow:row dense}
-    .plan > .trip, .plan > .places, .plan > .routes, .plan > .go{grid-column:1 / -1}
+    .plan > .trip, .plan > .places, .plan > .routes{grid-column:1 / -1}
+    .plan > .go{grid-column:1} .plan > .go.drive{grid-column:2; margin-top:0}
     .plan > .mplaces{grid-column:1}
     .plan > .via{grid-column:2}
     .plan:has(.via:empty) > .mplaces{grid-column:1 / -1}
-    .plan .go.btn{min-height:52px; font-size:19px; border-radius:14px}
+    .plan .go.btn{min-height:52px; font-size:18px; border-radius:14px; padding:0 8px}
     .via{gap:4px; min-width:0}
     .via .btn{font-size:15px !important; min-height:40px !important; width:100%; justify-content:center; background:var(--sunk); border-radius:12px; padding:0 6px !important}
     .via .btn .ico{width:20px; height:20px}
@@ -229,6 +231,7 @@
       <div class="via" id="via"></div>
       <div class="routes" id="routes"></div>
       <button class="btn big primary go" id="go" type="button" hidden></button>
+      <button class="btn big dark go drive" id="drive" type="button" hidden>🕹️ 내가 운전하기</button>
     </section>
 
     <section class="mapwrap">
@@ -260,6 +263,7 @@
 </main>
 <script src="config.js"></script>
 <script src="assets/core.js"></script>
+<script src="assets/drive.js"></script>
 <script>
 (async () => {
   'use strict';
@@ -667,7 +671,7 @@
     routes = []; route = null;
     drawVia();
     if (ends.from == null || ends.to == null) {
-      $('#routes').innerHTML = ''; $('#go').hidden = true; drawRoute();
+      $('#routes').innerHTML = ''; $('#go').hidden = $('#drive').hidden = true; drawRoute();
       const s = ends.from == null ? ends.to : ends.from;
       if (ends.from == null && ends.to == null) bud.say('어디로 가 볼까요? 지도에서 역을 누르거나 이름을 써요.', false);
       else if (ends.from == null) { bud.say(`${placeName ? placeName + '! ' : ''}${yeok(ends.to)}으로 가요. 이제 출발역을 골라요.`); fit([s], 60, false, minS * 10); }
@@ -675,7 +679,7 @@
       return;
     }
     routes = plan(ends.from, ends.to, via);
-    if (!routes.length) { bud.say('이어진 길을 못 찾았어요. 다른 역을 골라 볼까요?'); drawRoutes(); drawRoute(); return; }
+    if (!routes.length) { $('#go').hidden = $('#drive').hidden = true; bud.say('이어진 길을 못 찾았어요. 다른 역을 골라 볼까요?'); drawRoutes(); drawRoute(); return; }
     drawRoutes();
     pickRoute(0, true);
     const n = routes.length;
@@ -722,9 +726,28 @@
     drawRoute();
     fit(route.legs.flatMap(g => g.st), 50);
     const go = $('#go'); go.hidden = false; go.innerHTML = I('train') + '출발!';
+    $('#drive').hidden = false;
     if (!quiet) { NB.sfx.tap(); bud.say(routeSay(route)); }
   }
   $('#go').addEventListener('click', () => startRide());
+  // 내가 운전하기: 기관실 화면으로
+  $('#drive').addEventListener('click', () => {
+    if (!route) return;
+    if (ride) endRide();
+    closePop(); viaMode = false; drawVia();
+    NB.sfx.chime();
+    NBDrive.open({
+      route, ST, LN, chip, ED: D.ed,
+      onFinish({ lines }) {
+        lines.forEach(l => { M.lines[LN[l].id] = (M.lines[LN[l].id] || 0) + 1; });
+        M.trips++; saveM(); drawMine();
+      },
+      onExit(at, fin) {
+        bud.say(fin ? `${yeok(at)}까지 운전했어요! 또 어디로 가 볼까요?` : `${yeok(at)}에서 내렸어요. 다시 운전하려면 버튼을 눌러요.`);
+        fit([at], 60, false, minS * 10);
+      },
+    });
+  });
 
   // 경로 그리기: 흰 테두리 + 노선색 굵은 선, 역 점, 갈아타는 역은 크게
   function drawRoute(passed = 0) {
