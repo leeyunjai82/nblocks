@@ -1,0 +1,12 @@
+{
+  "name": "nblocks-drive3d",
+  "private": true,
+  "description": "지하철 운전 놀이 3D 화면 묶음 (assets/drive3d.js 생성)",
+  "scripts": {
+    "build": "esbuild src.js --bundle --minify --format=iife --charset=utf8 --target=es2019 --legal-comments=eof --outfile=../../assets/drive3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "three": "0.187.0"
+  }
+}

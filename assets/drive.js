@@ -3,6 +3,7 @@
    - 조작은 큰 버튼 두 개(가요·멈춰) + 지금 눌러야 할 버튼만 반짝 */
 (() => {
   'use strict';
+  const D3SRC = document.currentScript && document.currentScript.src ? new URL('drive3d.js', document.currentScript.src).href : 'assets/drive3d.js';
 
   /* ================= 모양 ================= */
   const CSS = `
@@ -27,11 +28,15 @@
   .dstrip .me{position:absolute; top:-16px; width:34px; height:24px; margin-left:-17px; filter:drop-shadow(0 2px 2px rgb(0 0 0/.2))}
   .dview{position:relative; flex:1; min-height:0; margin:0 10px; border-radius:26px; overflow:hidden; background:#262C3D; box-shadow:0 0 0 5px #2B3142, var(--sh-2)}
   .dview canvas{display:block}
-  .dview canvas.main{position:absolute; inset:0; width:100%; height:100%}
-  .vseg{position:absolute; left:10px; top:10px; display:flex; gap:2px; padding:4px; border-radius:999px; background:rgb(255 255 255/.94); box-shadow:var(--sh-1)}
-  .vseg button{height:40px; padding:0 12px; border-radius:999px; font:700 15px var(--f-ui); color:var(--ink-2); background:transparent; white-space:nowrap}
+  .dview canvas.main,.dview canvas.gl{position:absolute; inset:0; width:100%; height:100%}
+  .dview canvas[hidden]{display:none}
+  .mirror{position:absolute; left:10px; top:66px; width:min(34%,180px); aspect-ratio:16/10; border-radius:10px; box-shadow:0 0 0 4px #1E2229, 0 0 0 6px #555C68, 0 8px 18px rgb(0 0 0/.4); pointer-events:none}
+  .mirror[hidden]{display:none}
+  .vseg{position:absolute; left:10px; top:10px; display:flex; gap:2px; padding:3px; border-radius:16px; background:rgb(255 255 255/.94); box-shadow:var(--sh-1); max-width:calc(100% - 20px); overflow-x:auto; scrollbar-width:none}
+  .vseg button{flex:none; height:44px; min-width:50px; padding:2px 8px; border-radius:13px; font:700 12px/1.1 var(--f-ui); color:var(--ink-2); background:transparent; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px}
+  .vseg button i{font-style:normal; font-size:17px; line-height:1}
   .vseg button[aria-pressed="true"]{background:var(--ink); color:#fff}
-  .dview canvas.mini{position:absolute; right:10px; top:10px; width:min(32%,190px); height:auto; aspect-ratio:1; border-radius:18px; box-shadow:0 0 0 3px #fff, 0 6px 16px rgb(0 0 0/.3); cursor:pointer; background:#FBFAF7}
+  .dview canvas.mini{position:absolute; right:10px; top:66px; width:min(32%,190px); height:auto; aspect-ratio:1; border-radius:18px; box-shadow:0 0 0 3px #fff, 0 6px 16px rgb(0 0 0/.3); cursor:pointer; background:#FBFAF7}
   .dview canvas.mini[hidden],.dview canvas.side[hidden]{display:none}
   .dview canvas.side{position:absolute; right:10px; bottom:10px; width:min(48%,330px); height:auto; aspect-ratio:2/1; border-radius:16px; box-shadow:0 0 0 3px #fff, 0 8px 18px rgb(0 0 0/.35); background:#EEF0F4}
   .buddy{position:absolute; left:8px; bottom:6px; width:62px; pointer-events:none}
@@ -91,7 +96,8 @@
     .dtop .where{font-size:17px; padding:0 10px}
     .dtop .ib{padding:0 9px}
     .dtop .ib .t{display:none}
-    .vseg button{padding:0 10px; font-size:14px; height:36px}
+    .vseg button{min-width:46px; padding:2px 5px; font-size:11px; height:42px}
+    .dview canvas.mini{width:min(28%,124px)}
   }
   /* 가로로 눕힌 휴대폰: 화면은 가운데, 버튼은 양옆 기둥으로 (화면을 가리지 않게) */
   @media (orientation:landscape) and (max-height:540px){
@@ -108,7 +114,8 @@
     .pedal .ic{width:58px; height:58px; font-size:30px} .pedal .ic svg{width:30px; height:30px}
     .dview canvas.mini{width:min(22%,124px); border-radius:14px}
     .dview canvas.side{width:min(46%,260px)}
-    .vseg button{height:34px; padding:0 10px; font-size:14px}
+    .vseg button{height:40px; min-width:46px; padding:2px 6px; font-size:11px}
+    .mirror{top:58px; width:min(34%,200px)} .dview canvas.mini{top:58px}
   }`;
 
   /* ================= 도구 ================= */
@@ -139,11 +146,13 @@
   const PEOPLE = ['#537DDB', '#EC8A67', '#F9C965', '#36A275', '#9B7BD4', '#E86A92', '#5BB8C9', '#F4A462'];
   const CAR = 20, DOOR_OFF = [2.4, 7.3, 12.7, 17.6];        // 한 칸 20m, 칸마다 문 4개(칸 앞에서부터 거리)
   const DOORS = [0, 1].flatMap(k => DOOR_OFF.map(o => k * CAR + o)); // 앞 두 칸의 문(열차 앞에서부터 거리)
-  const VIEWS = [['cab', '🚇', '앞'], ['side', '🚃', '옆'], ['map', '🗺️', '지도']];
+  const VIEWS = [['cab', '🕹️', '기관실'], ['front', '🛤️', '앞'], ['car', '💺', '객실'], ['win', '🪟', '창가'], ['out', '🚆', '밖'], ['map', '🗺️', '지도']];
 
   let css = false, root, cv, cx2, mini, mx2, side, sx2, ui = {}, S = null, raf = 0, opt = {};
   let audio = null, view = localStorage.getItem('nblocks.driveView') || 'cab';
+  if (view === 'side') view = 'out';
   if (!VIEWS.some(v => v[0] === view)) view = 'cab';
+  let gl = null, mir = null, has3D = false, WID = 0;
 
   function build() {
     if (!css) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); css = true; }
@@ -159,10 +168,12 @@
       </div>
       <div class="dstrip" aria-hidden="true"><div class="rail"><div class="fill"></div></div></div>
       <div class="dview">
+        <canvas class="gl" aria-label="운전 화면" hidden></canvas>
         <canvas class="main" aria-label="운전 화면"></canvas>
+        <div class="mirror" hidden></div>
         <canvas class="side" width="660" height="330" aria-label="열차 문 쪽 모습" hidden></canvas>
         <canvas class="mini" width="380" height="380" aria-label="작은 지도: 누르면 크게 봐요" role="button" tabindex="0"></canvas>
-        <div class="vseg" role="group" aria-label="보기 바꾸기">${VIEWS.map(([k, e, t]) => `<button type="button" data-v="${k}" aria-pressed="false">${e} ${t}</button>`).join('')}</div>
+        <div class="vseg" role="group" aria-label="보기 바꾸기">${VIEWS.map(([k, e, t]) => `<button type="button" data-v="${k}" aria-pressed="false"><i aria-hidden="true">${e}</i>${t}</button>`).join('')}</div>
         <div class="buddy"><span class="cb">${NB.cubie({ size: 58, delay: 0, shadow: false, acc: 'cap' })}</span></div>
         <div class="dmsg" role="status"></div>
         <div class="guide" hidden><div class="lb"><span class="t"></span><b class="d"></b></div><div class="tr"><div class="zone"></div><span class="flag">🚩</span><div class="nose"></div></div></div>
@@ -188,6 +199,8 @@
       </div>`;
     document.body.appendChild(root);
     cv = root.querySelector('canvas.main'); cx2 = cv.getContext('2d');
+    gl = root.querySelector('canvas.gl'); mir = root.querySelector('.mirror');
+    load3D();
     side = root.querySelector('canvas.side'); sx2 = side.getContext('2d');
     mini = root.querySelector('canvas.mini'); mx2 = mini.getContext('2d');
     const q = s => root.querySelector(s);
@@ -228,6 +241,19 @@
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKey);
     document.addEventListener('visibilitychange', () => { if (document.hidden && S) { hold('go', false); hold('stop', false); hum(0); } });
+  }
+  // 3D 화면 불러오기(안 되면 그림 화면 그대로)
+  function load3D() {
+    const sc = document.createElement('script'); sc.src = D3SRC; sc.async = true;
+    sc.onload = () => { if (!window.NBDrive3D) return; window.NBDrive3D.init(gl).then(ok => { has3D = !!ok; }).catch(() => { has3D = false; }); };
+    document.head.appendChild(sc);
+  }
+  function mkWorld(list) {
+    const L = leg();
+    return {
+      id: ++WID, env: S.env, lc: opt.LN[L.l].c, lineKo: lineKo(L.l),
+      halls: list.map(({ at, plat }) => { const i = L.st.indexOf(plat.s); return { at, side: plat.side, people: plat.people, st: plat.s, name: S.ST[plat.s].name, next: i >= 0 && i < L.st.length - 1 ? S.ST[L.st[i + 1]].name : '' }; }),
+    };
   }
   function setView(v) {
     view = v; localStorage.setItem('nblocks.driveView', v);
@@ -296,6 +322,7 @@
     setSeg();
     S.platBack = mkStation(curSt());
     S.platNext = mkStation(nextSt());
+    S.wOff = 0; S.stopOff = 0; S.world = mkWorld([{ at: 0, plat: S.platBack }]);
     root.hidden = false; root.style.setProperty('--lc', o.LN[legs[0].l].c);
     ui.fin.hidden = true; ui.fade.classList.remove('on');
     ui.go.classList.remove('on'); ui.stop.classList.remove('on');
@@ -366,12 +393,14 @@
     if (!canGo()) return;
     setSeg();
     S.platNext = mkStation(nextSt());
+    S.world = mkWorld([{ at: -(S.stopOff || 0), plat: S.platBack }, { at: S.segLen, plat: S.platNext }]); S.wOff = 0;
     S.phase = 'run'; S.pos = 0; S.v = 0; S.opened = false;
     NB.speak(`다음 역은 ${yeok(nextSt())}입니다.`);
     msg(`출발! 다음 역은 ${S.ST[nextSt()].name}`, '', 2400);
     paintUI(true);
   }
   function arrive(d) {
+    S.wOff = S.pos; S.stopOff = S.pos - S.segLen;
     S.phase = 'station'; S.v = 0; S.door = 'closed'; S.doorT = 0; S.opened = false; S.board = null; S.backing = false;
     S.si++; S.done++;
     S.platBack = S.platNext;
@@ -414,6 +443,7 @@
       root.style.setProperty('--lc', opt.LN[nl].c);
       setSeg();
       S.platBack = mkStation(curSt()); S.platNext = mkStation(nextSt());
+      S.wOff = 0; S.stopOff = 0; S.world = mkWorld([{ at: 0, plat: S.platBack }]);
       S.door = 'open'; S.doorT = 1; S.opened = true; startBoard(false);
       ui.fade.classList.remove('on');
       msg('손님이 타고 있어요. 기다려요 🙂', '', 3000);
@@ -481,11 +511,18 @@
     if (!S) return;
     stepBoard(dt);
     if (!S) return;
-    side.hidden = !(view !== 'side' && S.phase === 'station' && S.board);
+    const use3D = has3D && view !== 'map';
+    const sideLike = view === 'car' || view === 'win' || view === 'out';
+    side.hidden = use3D || !(!sideLike && S.phase === 'station' && S.board);
+    if (gl.hidden === use3D) gl.hidden = !use3D;
+    if (cv.hidden !== use3D) cv.hidden = use3D;
+    const wantMir = use3D && view === 'cab';
+    if (mir.hidden === wantMir) mir.hidden = !wantMir;
     size();
-    if (view === 'cab') drawCab(cx2, cv.width, cv.height);
-    else if (view === 'side') drawSideView(cx2, cv.width, cv.height);
-    else drawMap(cx2, cv.width, cv.height, true);
+    if (use3D) render3D(wantMir);
+    else if (view === 'map') drawMap(cx2, cv.width, cv.height, true);
+    else if (sideLike) drawSideView(cx2, cv.width, cv.height);
+    else drawCab(cx2, cv.width, cv.height);
     if (!mini.hidden) drawMap(mx2, mini.width, mini.height, false);
     if (!side.hidden) drawInset();
     paintUI();
@@ -534,11 +571,28 @@
     if (S.v === 0 && !S.go && d2 > OK_STOP && performance.now() > S.msgUntil) msg(d2 < 60 ? '조금만 더 가요! 초록 가요를 살짝 ▶' : '초록 가요를 꾹 눌러요 ▶', '', 1500);
   }
 
+  function render3D(wantMir) {
+    const L = leg(), pl = S.phase === 'run' ? S.platNext : S.platBack;
+    let mr = null;
+    if (wantMir) {
+      const a = gl.getBoundingClientRect(), b = mir.getBoundingClientRect();
+      mr = { x: Math.round(b.left - a.left), y: Math.round(b.top - a.top), w: Math.round(b.width), h: Math.round(b.height) };
+    }
+    window.NBDrive3D.frame({
+      w: gl.clientWidth, h: gl.clientHeight, dpr: window.devicePixelRatio || 1, view, world: S.world,
+      front: S.wOff + frontPos(), v: S.v, t: S.t, doorT: S.doorT, side: pl.side, nextSide: S.platNext.side, phase: S.phase,
+      board: S.board, DOORS, lc: opt.LN[L.l].c, line: lineKo(L.l), cur: S.ST[curSt()].name, next: S.ST[nextSt()].name,
+      dest: S.ST[L.st[L.st.length - 1]].name, remain: S.phase === 'run' ? S.segLen - S.pos : 0, seg: S.segLen,
+      help: S.help, go: S.go, stop: S.stop, mirror: mr,
+    });
+  }
+
   /* ================= 크기 ================= */
   let DPR = 1;
   function size() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
     for (const c of [cv, mini, side]) {
+      if (c === cv && cv.hidden) continue;
       if (c.hidden) continue;
       const w = Math.max(10, Math.round(c.clientWidth * DPR)), h = Math.max(10, Math.round(c.clientHeight * DPR));
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -1086,24 +1140,58 @@
     if (full) { names.add(S.legs[0].st[0]); const lg = S.legs[S.legs.length - 1]; names.add(lg.st[lg.st.length - 1]); S.legs.slice(1).forEach(g => names.add(g.st[0])); }
     names.add(nxt);
     c.font = FONT((full ? 17 : 22) * DPR); c.textBaseline = 'middle';
-    names.forEach(s => {
+    const label = s => {
       const [x, y] = PX(ST[s]); if (!inV(x, y)) return;
       const t = ST[s].name, w = c.measureText(t).width + 14 * DPR, h = (full ? 26 : 30) * DPR;
       const tx = clamp(x + 12 * DPR, 4 * DPR, W - w - 4 * DPR), ty = clamp(y - h - 6 * DPR, 4 * DPR, H - h - 4 * DPR);
       c.fillStyle = s === nxt && S.phase === 'run' ? '#F9C965' : 'rgb(255 255 255/.95)'; rr(c, tx, ty, w, h, h / 2); c.fill();
       c.fillStyle = '#242A39'; c.fillText(t, tx + 7 * DPR, ty + h / 2 + 1);
-    });
-    // 열차
-    const tx = tr.x * sc + ox, ty = tr.y * sc + oy, s = (full ? 1.1 : 1.3) * DPR;
-    const pulse = 1 + Math.sin(S.t * 5) * 0.15;
-    c.fillStyle = 'rgb(249 201 101/.45)'; c.beginPath(); c.arc(tx, ty, 18 * s * pulse, 0, 7); c.fill();
-    c.save(); c.translate(tx, ty);
-    let a = tr.ang; const flip = Math.cos(a) < 0; if (flip) a += Math.PI;
-    c.rotate(a); if (flip) c.scale(-1, 1);
-    c.fillStyle = opt.LN[leg().l].c; c.strokeStyle = '#fff'; c.lineWidth = 3 * DPR;
-    rr(c, -16 * s, -9 * s, 32 * s, 18 * s, 7 * s); c.fill(); c.stroke();
-    c.fillStyle = '#E4EEFB'; rr(c, 5 * s, -5 * s, 8 * s, 7 * s, 2 * s); c.fill(); rr(c, -11 * s, -5 * s, 6 * s, 6 * s, 2 * s); c.fill(); rr(c, -3 * s, -5 * s, 6 * s, 6 * s, 2 * s); c.fill();
-    c.restore();
+    };
+    names.forEach(s => { if (s !== nxt) label(s); });   // 열차 밑에
+    // 열차: 지하철 지도의 꼬마 열차처럼 머리칸·꼬리칸 두 량(큐비 기관사·도는 바퀴)
+    const hx = tr.x * sc + ox, hy = tr.y * sc + oy, k = (full ? 0.82 : 0.6) * DPR;
+    const pulse = 1 + Math.sin(S.t * 5) * 0.12;
+    c.fillStyle = 'rgb(249 201 101/.4)'; c.beginPath(); c.arc(hx, hy, 34 * k * pulse, 0, 7); c.fill();
+    // 꼬리칸 자리: 지나온 길을 따라 한 량 길이만큼 뒤
+    const pts = [];
+    S.legs.forEach((g, gi) => g.st.forEach((st, j) => { if (gi < S.li || (gi === S.li && j <= S.si)) pts.push(PX(ST[st])); }));
+    let back = 58 * k, px = hx, py = hy, bx = hx - Math.cos(tr.ang) * back, by = hy - Math.sin(tr.ang) * back;
+    for (let i = pts.length - 1; i >= 0; i--) {
+      const [qx, qy] = pts[i], L = Math.hypot(qx - px, qy - py);
+      if (L >= back) { bx = px + (qx - px) * back / L; by = py + (qy - py) * back / L; back = 0; break; }
+      back -= L; px = qx; py = qy;
+    }
+    if (back > 0) { bx = px - Math.cos(tr.ang) * back; by = py - Math.sin(tr.ang) * back; }
+    const lc = opt.LN[leg().l].c, left = Math.cos(tr.ang) < -0.05, moving = S.phase === 'run' && S.v > 0.3;
+    const bob = moving ? Math.sin(S.t * 12) * 1.2 * k : 0, wr = S.phase === 'run' ? S.pos / 3 : 0;
+    const car = (cx, cy, head, sz) => {
+      c.save(); c.translate(cx, cy); c.scale(left ? -sz : sz, sz); c.translate(-34 * k, -28 * k);
+      c.save(); c.translate(0, bob / sz);
+      c.shadowColor = 'rgb(0 0 0/.25)'; c.shadowBlur = 6 * k; c.shadowOffsetY = 2 * k;
+      c.fillStyle = lc; rr(c, 3 * k, 10 * k, (head ? 60 : 62) * k, 30 * k, (head ? 12 : 9) * k); c.fill();
+      c.shadowColor = 'transparent';
+      if (head) { c.beginPath(); c.moveTo(50 * k, 10 * k); c.lineTo(53 * k, 10 * k); c.arcTo(65 * k, 10 * k, 65 * k, 22 * k, 12 * k); c.lineTo(65 * k, 30 * k); c.lineTo(50 * k, 30 * k); c.closePath(); c.fill(); }
+      c.fillStyle = 'rgb(255 255 255/.6)'; c.fillRect(3 * k, 31 * k, 62 * k, 5 * k);
+      c.fillStyle = '#E4EEFB'; rr(c, 9 * k, 15 * k, 13 * k, 11 * k, 3 * k); c.fill(); rr(c, 26 * k, 15 * k, 13 * k, 11 * k, 3 * k); c.fill();
+      if (head) {
+        rr(c, 45 * k, 14 * k, 16 * k, 13 * k, 4 * k); c.fill();
+        c.fillStyle = '#F9C965'; c.beginPath(); c.arc(63 * k, 33 * k, 2.6 * k, 0, 7); c.fill();
+      } else { rr(c, 43 * k, 15 * k, 13 * k, 11 * k, 3 * k); c.fill(); }
+      c.restore();
+      [17, head ? 49 : 51].forEach(x => {           // 바퀴
+        c.save(); c.translate(x * k, 42 * k); c.rotate(wr);
+        c.fillStyle = '#242A39'; c.beginPath(); c.arc(0, 0, 6 * k, 0, 7); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = 1.6 * k; c.beginPath(); c.moveTo(-3 * k, 0); c.lineTo(3 * k, 0); c.stroke();
+        c.restore();
+      });
+      c.restore();
+    };
+    car(bx, by, false, 0.84);
+    car(hx, hy, true, 1);
+    // 머리칸 큐비 기관사(뒤집혀도 얼굴은 바로)
+    const dx = hx + (left ? -1 : 1) * 19 * k, dy = hy - 12 * k + bob;
+    cubieAt(c, dx, dy, 20 * k);
+    label(nxt);                                       // 다음 역 이름은 열차 위에
     if (full) {
       const t = `${S.done} / ${S.total} 정거장`; c.font = FONT(17 * DPR);
       const w = c.measureText(t).width + 22 * DPR;

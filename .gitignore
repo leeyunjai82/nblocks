@@ -1,3 +1,6 @@
 # 구매 코드 원문 (절대 커밋 금지)
 codes*.csv
 *.codes.csv
+
+# 3D 화면 빌드 도구
+tools/drive3d/node_modules/
